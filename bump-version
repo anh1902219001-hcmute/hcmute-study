@@ -1,0 +1,50 @@
+name: Tự tăng số phiên bản
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html']
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    # Bỏ qua commit do chính bot tạo, tránh chạy lặp vô hạn
+    if: github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tăng số phiên bản x.y.z và ghi mã triển khai
+        run: |
+          python3 - <<'PY'
+          import re, datetime, zoneinfo
+          p = 'index.html'
+          t = open(p, encoding='utf-8').read()
+
+          m = re.search(r"const APP_VERSION = '(\d+)\.(\d+)\.(\d+)';", t)
+          if not m:
+              raise SystemExit('Không tìm thấy dòng APP_VERSION trong index.html')
+          x, y, z = map(int, m.groups())
+          z += 1
+          if z > 10:          # z > 10 thì z về 0 và y tăng 1
+              z = 0
+              y += 1
+          new_ver = f'{x}.{y}.{z}'
+          t = t.replace(m.group(0), f"const APP_VERSION = '{new_ver}';", 1)
+
+          now = datetime.datetime.now(zoneinfo.ZoneInfo('Asia/Ho_Chi_Minh'))
+          stamp = now.strftime('%Y%m%d-%H%M')
+          t = re.sub(r"const DEPLOY_STAMP = '[^']*';", f"const DEPLOY_STAMP = '{stamp}';", t, count=1)
+
+          open(p, 'w', encoding='utf-8').write(t)
+          print('Phiên bản mới:', new_ver, '| Bản triển khai:', stamp)
+          PY
+
+      - name: Ghi lại vào repo
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Tự tăng số phiên bản [skip ci]" && git push)
