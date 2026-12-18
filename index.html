@@ -12999,7 +12999,7 @@ return `<p class="meta">${nkT('Không có giá trị trước/sau được ghi n
 return `<div style="overflow-x:auto"><table class="tbl"><tr><th>${nkT('Trường')}</th><th>${nkT('Trước')}</th><th>${nkT('Sau')}</th></tr>${keys.map(k => `<tr><td><b>${esc(k)}</b></td><td style="background:#b91c1c1a;word-break:break-word">${audVal(o[k])}</td><td style="background:#15803d1a;word-break:break-word">${audVal(n[k])}</td></tr>`).join('')}</table></div>`;
 }
 // Số phiên bản x.y.z: tăng z sau mỗi lần sửa code (tools/bump_version.py); nếu z > 10 thì z về 0 và ô số 2 (y) tăng 1.
-const APP_VERSION = '1.3.4';
+const APP_VERSION = '1.3.5';
 // Mã triển khai: script tools/dat_ban_trien_khai.py ghi thời điểm mới vào đây mỗi lần triển khai (làm nội dung file luôn đổi)
 const DEPLOY_STAMP = 'chua-dat';
 const NK_TPL = [
@@ -14893,11 +14893,53 @@ I18N_ROWS.push(
 ["Kiểm tra lại email và mật khẩu, hoặc bấm “Quên mật khẩu” để nhận mã 6 số qua email, hoặc liên hệ quản trị viên.", "Check your email and password again, or click “Forgot password?” to receive a 6-digit code by email, or contact the administrator.", "请重新检查邮箱和密码，或点击“忘记密码？”通过邮箱接收 6 位验证码，或联系管理员。", "請重新檢查電子郵件和密碼，或點擊「忘記密碼？」透過信箱接收 6 位數驗證碼，或聯絡管理員。"]);
 </script>
 <script>
-if('serviceWorker' in navigator){
-  window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('SW lỗi:',e)});
-  });
-}
+/* PWA: đăng ký service worker + tự cập nhật khi có phiên bản mới */
+(function(){
+  var reloading=false;
+  function reloadOnce(){ if(reloading) return; reloading=true; location.reload(); }
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').then(function(reg){
+        reg.update();
+        reg.addEventListener('updatefound',function(){
+          var w=reg.installing; if(!w) return;
+          w.addEventListener('statechange',function(){
+            if(w.state==='installed' && navigator.serviceWorker.controller) w.postMessage('SKIP_WAITING');
+          });
+        });
+      }).catch(function(e){console.warn('SW lỗi:',e)});
+      var hadController=!!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange',function(){ if(hadController) reloadOnce(); });
+    });
+  }
+
+  /* So sánh APP_VERSION / DEPLOY_STAMP đang chạy với bản mới nhất trên máy chủ */
+  function runningInfo(){
+    try{ return {v:(typeof APP_VERSION!=='undefined'?APP_VERSION:null), d:(typeof DEPLOY_STAMP!=='undefined'?DEPLOY_STAMP:null)}; }
+    catch(e){ return {v:null,d:null}; }
+  }
+  async function checkNewVersion(){
+    try{
+      if(!/^https?:/.test(location.protocol)) return;
+      var cur=runningInfo(); if(!cur.v) return;
+      var url=location.href.split('#')[0].split('?')[0]+'?_='+Date.now();
+      var r=await fetch(url,{cache:'no-store'}); if(!r.ok) return;
+      var t=await r.text();
+      var v=(t.match(/const APP_VERSION\s*=\s*'([^']*)'/)||[])[1];
+      var d=(t.match(/const DEPLOY_STAMP\s*=\s*'([^']*)'/)||[])[1];
+      if((v && v!==cur.v) || (d && d!==cur.d)){
+        if('caches' in window){ var ks=await caches.keys(); await Promise.all(ks.map(function(k){return caches.delete(k)})); }
+        if('serviceWorker' in navigator){ var regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(function(g){return g.update()})); }
+        var key='hcmute_last_reload', last=+(sessionStorage.getItem(key)||0);
+        if(Date.now()-last>60000){ sessionStorage.setItem(key,String(Date.now())); reloadOnce(); }
+      }
+    }catch(e){}
+  }
+  window.addEventListener('load',function(){ setTimeout(checkNewVersion,3000); });
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') checkNewVersion(); });
+  setInterval(checkNewVersion,5*60*1000);
+})();
 </script>
 </body>
 </html>
