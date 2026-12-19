@@ -176,7 +176,7 @@ html:has(#app:not(.hidden)),body:has(#app:not(.hidden)){height:100%;overflow:hid
 #fbBox textarea{width:100%;resize:vertical}
 #botMin{background:transparent;border:0;color:inherit;font-size:18px;cursor:pointer}
 #botBtn{position:fixed;right:124px;bottom:16px;z-index:35;width:52px;height:52px;border:0;border-radius:50%;background:#0f766e;color:#fff;font-size:22px;padding:0;cursor:grab;touch-action:none;box-shadow:0 3px 12px rgba(0,0,0,.25)}
-#botBox{position:fixed;right:16px;bottom:64px;z-index:36;width:min(360px,calc(100vw - 32px));height:min(540px,calc(100dvh - 96px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--ln);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden}
+#botBox{position:fixed;right:16px;bottom:64px;z-index:36;width:min(360px,calc(100vw - 32px));height:min(480px,calc(100dvh - 96px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--ln);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden}
 #botBox .bh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#0f766e;color:#fff;font-weight:600}
 #botBox .bh button{background:transparent;border:0;color:#fff;cursor:pointer;font-size:16px}
 #botMsgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -1014,7 +1014,7 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
     <div class="bh"><span>🤖 Trợ lý hướng dẫn</span><span><button id="botKeyBtn" class="hidden" type="button" aria-label="Nhập khóa API" title="Nhập khóa API">🔑</button> <button id="botMin" type="button" aria-label="Thu nhỏ" title="Thu nhỏ">–</button> <button id="botClose" type="button" aria-label="Đóng">✕</button></span></div>
     <div id="botKeyPane" class="hidden" style="padding:10px;border-bottom:1px solid rgba(128,128,128,.3);font-size:13px">
       <div id="botKeyState" style="margin-bottom:6px"></div>
-      <input id="botKeyIn" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa API (sk-ant-...)" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+      <input id="botKeyIn" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa API Beeknoee (sk-bee-...)" style="width:100%;box-sizing:border-box;margin-bottom:6px">
       <button class="btn sm" id="botKeySave" type="button">Lưu khóa</button>
       <button class="btn sm ghost" id="botKeyDel" type="button">Xóa</button>
       <div style="margin-top:6px;opacity:.75">Khóa lưu trên máy chủ, chỉ quản trị viên ghi được, không hiển thị lại. Mọi tài khoản dùng chung khóa này khi chat với AI.</div>
@@ -4979,21 +4979,20 @@ $('#botClose').onclick = () => $('#botBox').classList.add('hidden');
   const vw = () => (window.visualViewport ? window.visualViewport.width : window.innerWidth);
   const vh = () => (window.visualViewport ? window.visualViewport.height : window.innerHeight);
   const place = (x, y) => {
-    const w = box.offsetWidth || 360;
-    x = Math.min(Math.max(KEEP - w, x), vw() - KEEP);
-    y = Math.min(Math.max(0, y), vh() - KEEP);
+    const w = box.offsetWidth || 360, h = box.offsetHeight || 480, M = 8;   // luôn nằm trọn trong màn hình, cách mép 8px
+    x = Math.min(Math.max(M, x), Math.max(M, vw() - w - M));
+    y = Math.min(Math.max(M, y), Math.max(M, vh() - h - M));
     box.style.setProperty('margin', '0', 'important');
     box.style.left = x + 'px'; box.style.top = y + 'px';
     box.style.right = 'auto'; box.style.bottom = 'auto';
     return { x, y };
   };
-  const restore = () => {
-    if (box.classList.contains('hidden')) return;
-    try {
-      const p = JSON.parse(localStorage.getItem('botBoxPos') || 'null');
-      if (p && isFinite(p.x) && isFinite(p.y)) place(p.x, p.y);
-    } catch (_) {}
+  const reset = () => { ['left','top','right','bottom','margin'].forEach(k => box.style.removeProperty(k)); try { localStorage.removeItem('botBoxPos'); } catch (_) {} };
+  const restore = () => {   // đổi cỡ cửa sổ: kéo hộp trở lại trong màn hình nếu đang bị lệch
+    if (box.classList.contains('hidden') || !box.style.left) return;
+    const r = box.getBoundingClientRect(); place(r.left, r.top);
   };
+  let wasHidden = box.classList.contains('hidden');
   const canGrab = t => {
     if (t.closest('button, input, textarea, select, a, label, [contenteditable]')) return false;
     if (t.closest('#botMsgs')) return false;      // vùng tin nhắn còn dùng để cuộn và bôi chọn
@@ -5012,7 +5011,6 @@ $('#botClose').onclick = () => $('#botBox').classList.add('hidden');
   const end = e => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
     drag = null;
-    try { localStorage.setItem('botBoxPos', JSON.stringify({ x: parseFloat(box.style.left), y: parseFloat(box.style.top) })); } catch (_) {}
   };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
@@ -5024,7 +5022,8 @@ $('#botClose').onclick = () => $('#botBox').classList.add('hidden');
   });
   window.addEventListener('resize', restore);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', restore);
-  new MutationObserver(restore).observe(box, { attributes: true, attributeFilter: ['class'] });
+  // Mỗi lần mở lại, hộp luôn hiện ở vị trí mặc định sát nút 🤖 (không nhớ vị trí kéo cũ nên không bị lạc xa)
+  new MutationObserver(() => { const h = box.classList.contains('hidden'); if (wasHidden && !h) reset(); wasHidden = h; }).observe(box, { attributes: true, attributeFilter: ['class'] });
 })();
 // ---------- TRỢ LÝ: NHẬN DẠNG LỖI VÀ GỬI ẢNH / VIDEO / TỆP ----------
 const BOT_ERR_RE = /\b(loi|bi loi|bao loi|khong duoc|khong mo duoc|khong tai duoc|khong xem duoc|khong gui duoc|khong dang nhap|khong hien|khong chay|khong hoat dong|khong load|khong len|treo|do trang|trang trang|man hinh trang|man hinh den|dung hinh|crash|error|failed|bug|that bai)\b/;
