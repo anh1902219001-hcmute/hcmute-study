@@ -3295,6 +3295,7 @@ $('#logoutBtn').onclick = async () => {
   await auditEvent({ action: 'LOGOUT', type: 'session', name: me?.email || '', target: 'auth', desc: 'Đăng xuất do người dùng bấm nút Đăng xuất' });
   const { error } = await sb.auth.signOut();
   if (error) toast(netErr(error), 'err');
+  clearAuthForm();
 };
 
 sb.auth.onAuthStateChange((evt, session) => {
@@ -3311,9 +3312,15 @@ sb.auth.onAuthStateChange((evt, session) => {
       history.replaceState(null, '', location.pathname);
       $('#app').classList.add('hidden');
       $('#auth').classList.remove('hidden');
+      clearAuthForm();
     }
   }, 0);
 });
+// Xóa email, mật khẩu, họ tên đã nhập ở form đăng nhập (dùng khi đăng xuất)
+function clearAuthForm(){
+  ['#email', '#password', '#fullName'].forEach(sel => { const i = $(sel); if (i) i.value = ''; });
+  const f = $('#authForm'); if (f) f.reset();
+}
 
 async function loadApp(uid){
   resetClientState();
@@ -6458,9 +6465,9 @@ async function renderAdmin(){
 
     <h3 class="sec">Thêm tài khoản mới</h3>
     <form id="addUser" class="form" style="max-width:520px;margin-bottom:10px">
-      <label>Họ và tên<input id="nuName" maxlength="100" required></label>
-      <label>Email<input id="nuEmail" type="email" required></label>
-      <label>Mật khẩu tạm (tối thiểu 6 ký tự)<input id="nuPass" type="password" minlength="6" required></label>
+      <label>Họ và tên<input id="nuName" maxlength="100" autocomplete="off" required></label>
+      <label>Email<input id="nuEmail" type="email" autocomplete="off" required></label>
+      <label>Mật khẩu tạm (tối thiểu 6 ký tự)<input id="nuPass" type="password" minlength="6" autocomplete="new-password" required></label>
       <label>Vai trò<select id="nuRole">${roleOptionsHtml('student')}</select></label>
       <div><button class="btn" type="submit" id="nuBtn">Tạo tài khoản</button></div>
       <p class="meta" style="margin:0">Tài khoản do quản trị viên tạo được dùng ngay, không cần duyệt. Tài khoản đăng ký mới sẽ chờ duyệt và bạn chọn vai trò khi duyệt. Gửi email và mật khẩu tạm cho người dùng; họ đổi mật khẩu trong mục Tài khoản.</p>
@@ -6617,6 +6624,8 @@ function bindAccountTools(){
       await ensureApproved($('#nuEmail').value.trim(), data, choice.cap_hoc);
       nhatKyLog(`Thêm tài khoản: ${$('#nuName').value.trim()} (${$('#nuEmail').value.trim()}) - vai trò ${choice.role}${choice.cap_hoc === 'thpt' ? ' (học sinh THPT)' : ''}`);
       toast(msT('createdNoAppr'), 'ok');
+      ['#nuName', '#nuEmail', '#nuPass'].forEach(sel => { const i = $(sel); if (i) i.value = ''; });
+      $('#addUser')?.reset();
       route();
     } catch (err) {
       toast(fnErrMsg(err, 'admin-create-user'), 'err');
@@ -6644,9 +6653,9 @@ async function renderTeacherAdmin(){
 
     <h3 class="sec">Thêm tài khoản mới</h3>
     <form id="addUser" class="form" style="max-width:520px;margin-bottom:10px">
-      <label>Họ và tên<input id="nuName" maxlength="100" required></label>
-      <label>Email<input id="nuEmail" type="email" required></label>
-      <label>Mật khẩu tạm (tối thiểu 6 ký tự)<input id="nuPass" type="password" minlength="6" required></label>
+      <label>Họ và tên<input id="nuName" maxlength="100" autocomplete="off" required></label>
+      <label>Email<input id="nuEmail" type="email" autocomplete="off" required></label>
+      <label>Mật khẩu tạm (tối thiểu 6 ký tự)<input id="nuPass" type="password" minlength="6" autocomplete="new-password" required></label>
       <label>Vai trò<select id="nuRole">${roleOptionsHtml('student')}</select></label>
       <div><button class="btn" type="submit" id="nuBtn">Tạo tài khoản</button></div>
       <p class="meta" style="margin:0">Tài khoản do giáo viên tạo được dùng ngay, không cần duyệt. Email userthpt@gmail.com luôn là học sinh THPT.</p>
