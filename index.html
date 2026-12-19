@@ -4747,15 +4747,23 @@ document.addEventListener('click', async e => {
   if (error) return toast('Xóa thất bại: ' + error.message, 'err');
   toast('Đã xóa khóa API'); botKeyRender();
 });
+async function botThrowServer(error){
+  let msg = '';
+  try { const b = await error.context.json(); msg = b?.error || b?.message || ''; } catch (_) {}
+  if (msg || error.context) throw Object.assign(new Error(msg || ('Mã lỗi ' + (error.context?.status || '?'))), { server: true });
+  throw error;
+}
 async function botInvoke(q){
   const lg = botLangNow();   // trợ lý trả lời đúng ngôn ngữ đang chọn trên website
   const call = () => botWithTimeout(
     sb.functions.invoke('claude-chat', { body: { question: lg === 'vi' ? q : q + '\n\n[Reply in ' + BOT_LANG_NAME[lg] + ']', history: botHist.slice(-6), lang: lg } }), BOT_TIMEOUT_MS);
   try {
     const { data, error } = await call();
-    if (error) throw error;
+    if (error) await botThrowServer(error);
+    if (data && data.error && !data.answer) throw Object.assign(new Error(data.error), { server: true });
     return data;
   } catch (e) {
+    if (e && e.server) throw e;
     const m = String(e?.message || e);
     if (/timeout|network|fetch|failed|load/i.test(m) && !/timeout/i.test(m)) {
       await new Promise(r => setTimeout(r, 1500));
@@ -4777,12 +4785,14 @@ async function botClaude(q, isErr){
     const data = await botInvoke(q);
     ans = String(data?.answer || '').trim();
   } catch (e) {
-    botLastErr = /timeout/i.test(String(e?.message || e)) ? 'timeout' : 'network';
+    botLastErr = e && e.server ? 'server:' + e.message : /timeout/i.test(String(e?.message || e)) ? 'timeout' : 'network';
   } finally { botBusy = false; }
   waitEl.remove();
   if (!ans) {
     botAdd('bot', botLastErr === 'timeout'
       ? 'Yêu cầu quá lâu (trên 60 giây) nên đã dừng. Bạn thử lại sau ít phút hoặc hỏi ngắn hơn.'
+      : botLastErr.startsWith('server:')
+        ? 'Máy chủ AI báo lỗi: ' + botLastErr.slice(7)
       : botLastErr === 'network'
         ? 'Không kết nối được đến trợ lý. Kiểm tra mạng rồi thử lại.'
         : 'Mình chưa tìm thấy câu trả lời phù hợp. Bạn thử hỏi ngắn gọn hơn (ví dụ: \"đăng tài liệu\", \"tua video\", \"đổi mật khẩu\") hoặc chọn một gợi ý bên dưới.');
