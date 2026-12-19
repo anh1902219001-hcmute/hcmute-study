@@ -6915,7 +6915,7 @@ async function renderQuiz(){
   let { data, error } = await qList('show_rank,answer_mode,');
   if (error && /show_rank|answer_mode/i.test(String(error.message))) ({ data, error } = await qList(''));
   if (error) return showErr(error);
-  const qAll = isThptAcc() ? data.filter(q => q.audience !== 'dai_hoc') : data;
+  const qAll = isThptAcc() ? data.filter(q => q.audience === 'thpt') : data;
   const qDH = qAll.filter(q => q.audience === 'dai_hoc');
   const qTHPT = qAll.filter(q => q.audience === 'thpt' || q.audience === 'ca_hai');
   $('#page').innerHTML = `
@@ -7059,11 +7059,12 @@ function waitFullscreen(ms){
 }
 async function openQuiz(id){
   const qSel = (x, y = '') => sb.from('quizzes')
-    .select(`id,title,time_limit_min,opens_at,closes_at,proctor,${x}quiz_questions(id,position,content,options,qtype,points${y})`).eq('id', id).single();
+    .select(`id,title,audience,time_limit_min,opens_at,closes_at,proctor,${x}quiz_questions(id,position,content,options,qtype,points${y})`).eq('id', id).single();
   let { data: qz, error } = await qSel('answer_mode,shuffle_questions,', ',phan,chuong');
   if (error && /shuffle_questions|phan|chuong/i.test(String(error.message))) ({ data: qz, error } = await qSel('answer_mode,'));
   if (error && /answer_mode/i.test(String(error.message))) ({ data: qz, error } = await qSel(''));
   if (error || !qz) return toast(error ? qzErr(error) : 'Không mở được đề thi', 'err');
+  if (isThptAcc() && qz.audience !== 'thpt') return toast('Tài khoản THPT chỉ làm được đề thi dành cho THPT.', 'err');
   const pOrd = x => x.phan ? QB_PHAN.indexOf(x.phan) : 99;
   let qs = (qz.quiz_questions || []).sort((x, y) => (pOrd(x) - pOrd(y)) || (x.position - y.position));
   if (qz.shuffle_questions) {
@@ -13996,7 +13997,7 @@ async function notifLoad(){
     g.n++; g.ts = Math.max(g.ts, t); grp.set(k, g);
   });
   [...grp.values()].sort((a, b) => b.ts - a.ts).slice(0, 4).forEach(g => out.push({ type: 'dc', id: '', title: `Cập nhật điểm chuẩn HCMUTE năm ${g.nam}`, sub: `${g.n} dòng điểm chuẩn`, ts: g.ts }));
-  (quizzes || []).filter(q => !thpt || q.audience !== 'dai_hoc').forEach(q => out.push({ type: 'quiz', id: q.id, title: q.title, sub: 'Đề thi mới', ts: ts(q.created_at) }));
+  (quizzes || []).filter(q => !thpt || q.audience === 'thpt').forEach(q => out.push({ type: 'quiz', id: q.id, title: q.title, sub: 'Đề thi mới', ts: ts(q.created_at) }));
   (hws || []).forEach(h => out.push({ type: 'hw', id: h.id, title: h.title, sub: 'Hạn nộp: ' + (h.deadline ? btFmt(h.deadline) : '—'), ts: ts(h.created_at) }));
   notifItems = out.sort((a, b) => b.ts - a.ts).slice(0, 40);
   notifBadge();
