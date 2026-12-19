@@ -1211,9 +1211,15 @@ const I18N_ROWS = [["Trùng với lịch đã lưu", "Matches a saved entry", "�
 ["Tổng (10)", "Total (10)", "总分（10）", "總分（10）"],
 ["Đang tải tài liệu…", "Loading document…", "正在加载资料…", "正在載入資料…"],
 ["Đang tải file…", "Loading file…", "正在加载文件…", "正在載入檔案…"],
+["Chuyển tài liệu này vào thùng rác? Có thể khôi phục trong 30 ngày.", "Move this document to the trash? It can be restored within 30 days.", "要将此资料移到回收站吗？30 天内可恢复。", "要將此資料移到垃圾桶嗎？30 天內可還原。"],
 ["Xóa tài liệu này? Hành động không thể hoàn tác.", "Delete this document? This action cannot be undone.", "要删除此资料吗？此操作无法撤销。", "要刪除此資料嗎？此操作無法復原。"],
 ["Xóa bình luận này?", "Delete this comment?", "要删除这条评论吗？", "要刪除這則留言嗎？"],
+["Chuyển video này vào thùng rác? Có thể khôi phục trong 30 ngày.", "Move this video to the trash? It can be restored within 30 days.", "要将此视频移到回收站吗？30 天内可恢复。", "要將此影片移到垃圾桶嗎？30 天內可還原。"],
 ["Xóa video này khỏi thư viện? (Video YouTube không bị xóa.)", "Delete this video from the library? (YouTube videos are not deleted.)", "要从视频库删除此视频吗？（YouTube 视频不会被删除。）", "要從影片庫刪除此影片嗎？（YouTube 影片不會被刪除。）"],
+["Thùng rác trống.", "The trash is empty.", "回收站是空的。", "垃圾桶是空的。"],
+["Sắp xóa", "Expiring soon", "即将删除", "即將刪除"],
+["Xóa tất cả tài liệu trong thùng rác", "Delete all documents in the trash", "删除回收站中的所有资料", "刪除垃圾桶中的所有資料"],
+["Xóa tất cả video trong thùng rác", "Delete all videos in the trash", "删除回收站中的所有视频", "刪除垃圾桶中的所有影片"],
 ["Xóa chương này? Tài liệu và video thuộc chương sẽ thành \"Chưa phân loại\".", "Delete this chapter? Documents and videos in this chapter will become \"Uncategorized\".", "要删除此章节吗？该章节下的资料和视频将变为“未分类”。", "要刪除此章節嗎？此章節下的資料與影片將變為「未分類」。"],
 ["Đã xóa chương.", "Chapter deleted.", "章节已删除。", "章節已刪除。"],
 ["Đã xuất sao lưu (chỉ siêu dữ liệu, không gồm file)", "Backup exported (metadata only, files not included)", "已导出备份（仅元数据，不含文件）", "已匯出備份（僅中繼資料，不含檔案）"],
@@ -4279,6 +4285,7 @@ function route(){
   if (restricted && !THPT_ALLOWED.includes(page)) page = 'diemchuan';
   if (page === 'pending' && !isStaff()) page = 'home';
   if (page === 'thungrac' && !isStaff()) page = 'home';
+  if (isStaff()) trAutoPurge();
   if (page === 'admin' && !isStaff()) page = 'home';
   if (page === 'nhatky' && !isAdmin()) page = 'home';
   if (page === 'noidung' && !isStaff()) page = 'home';
@@ -5574,15 +5581,10 @@ async function renderDocs(m){
 }
 
 async function removeDoc(id){
-  if (!confirm('Xóa tài liệu này? Hành động không thể hoàn tác.')) return;
-  const { data: d, error: e1 } = await sb.from('documents').select('storage_path,title').eq('id', id).single();
-  if (e1) return toast(netErr(e1), 'err');
-  const { error } = await sb.from('documents').delete().eq('id', id);
-  if (error) return toast(netErr(error), 'err');
-  nhatKyLog(`Xóa tài liệu: "${nkTrunc(d.title)}"`);
-  const { error: e2 } = isUrl(d.storage_path) ? {} : await sb.storage.from('documents').remove([d.storage_path]);
-  if (e2) toast(msT('delPartial', e2.message), 'err');
-  else toast(msT('docDeleted'), 'ok');
+  if (!confirm('Chuyển tài liệu này vào thùng rác? Có thể khôi phục trong 30 ngày.')) return;
+  try { await trashOne('doc', id); }
+  catch (e) { return toast(netErr(e), 'err'); }
+  toast(msT('docDeleted'), 'ok');
   route();
 }
 async function setStatus(id, status){
@@ -6202,12 +6204,9 @@ async function renderVUpload(){
   };
 }
 async function removeVideo(id){
-  if (!confirm('Xóa video này khỏi thư viện? (Video YouTube không bị xóa.)')) return;
-  const { data: v } = await sb.from('videos').select('video_path,title').eq('id', id).single();
-  const { error } = await sb.from('videos').delete().eq('id', id);
-  if (error) return toast(netErr(error), 'err');
-  nhatKyLog(`Xóa video: "${nkTrunc(v?.title)}"`);
-  if (v?.video_path) await sb.storage.from('videos').remove([v.video_path]);
+  if (!confirm('Chuyển video này vào thùng rác? Có thể khôi phục trong 30 ngày.')) return;
+  try { await trashOne('video', id); }
+  catch (e) { return toast(netErr(e), 'err'); }
   toast(msT('videoDeleted'), 'ok');
   route();
 }
@@ -9599,6 +9598,30 @@ async function clsTrash(ids){
   }
   return n;
 }
+// Chuyển MỘT tài liệu/video vào thùng rác (file trong kho lưu trữ được giữ lại tới khi xóa vĩnh viễn)
+async function trashOne(kind, id){
+  const table = kind === 'doc' ? 'documents' : 'videos';
+  const { data: r, error } = await sb.from(table).select('*').eq('id', id).single();
+  if (error) throw error;
+  const rec = { kind, item_id: String(r.id), title: r.title || '', data: r,
+    storage_path: (kind === 'doc' ? r.storage_path : r.video_path) || null };
+  const { error: e1 } = await sb.from('trash').insert(rec);
+  if (e1) throw new Error(trashErr(e1));
+  const { error: e2 } = await sb.from(table).delete().eq('id', r.id);
+  if (e2) { await sb.from('trash').delete().eq('item_id', rec.item_id).eq('kind', kind); throw e2; }
+  nhatKyLog(`Chuyển 1 ${kind === 'doc' ? 'tài liệu' : 'video'} vào thùng rác: ${nkTrunc(r.title || '(không tên)', 300)}`);
+}
+// Tự xóa vĩnh viễn (kể cả file) mọi mục đã nằm trong thùng rác quá 30 ngày; chạy 1 lần mỗi phiên khi giáo viên/quản trị đăng nhập
+let trAutoDone = false;
+async function trAutoPurge(){
+  if (trAutoDone) return; trAutoDone = true;
+  try {
+    await sb.rpc('purge_trash');
+    const cutoff = new Date(Date.now() - TRASH_DAYS * 864e5).toISOString();
+    const old = await sb.from('trash').select('id,kind,title,storage_path').lt('deleted_at', cutoff);
+    if (!old.error && old.data?.length) await purgeTrash(old.data);
+  } catch (e) { console.warn(e); }
+}
 async function purgeTrash(rows){
   const docs = rows.filter(r => r.kind === 'doc' && r.storage_path && !isUrl(r.storage_path)).map(r => r.storage_path);
   const vids = rows.filter(r => r.kind === 'video' && r.storage_path && !isUrl(r.storage_path)).map(r => r.storage_path);
@@ -12747,12 +12770,12 @@ const MS_I18N = {
   exported:   (n) => ({ vi: `Đã xuất ${n} dòng điểm`, en: `Exported ${n} score ${n === 1 ? 'row' : 'rows'}`, cn: `已导出 ${n} 行分数`, tw: `已匯出 ${n} 列分數` }),
   noMatch:    () => ({ vi: 'Không có dòng điểm nào phù hợp bộ lọc', en: 'No score rows match the filter', cn: '没有符合筛选条件的分数行', tw: '沒有符合篩選條件的分數列' }),
   linkCopied: () => ({ vi: 'Đã sao chép liên kết tài liệu', en: 'Document link copied', cn: '已复制资料链接', tw: '已複製資料連結' }),
-  docDeleted: () => ({ vi: 'Đã xóa tài liệu', en: 'Document deleted', cn: '资料已删除', tw: '資料已刪除' }),
+  docDeleted: () => ({ vi: 'Đã chuyển tài liệu vào thùng rác (giữ 30 ngày)', en: 'Document moved to the trash (kept 30 days)', cn: '资料已移入回收站（保留 30 天）', tw: '資料已移入垃圾桶（保留 30 天）' }),
   docApproved:() => ({ vi: 'Đã duyệt tài liệu', en: 'Document approved', cn: '资料已批准', tw: '資料已核准' }),
   docRejected:() => ({ vi: 'Đã từ chối tài liệu', en: 'Document rejected', cn: '资料已拒绝', tw: '資料已拒絕' }),
   posted:     (n, pending) => ({ vi: `Đã đăng ${n} tài liệu` + (pending ? ', đang chờ quản trị viên duyệt' : ''), en: `Posted ${n} ${n === 1 ? 'document' : 'documents'}` + (pending ? ', awaiting administrator approval' : ''), cn: `已发布 ${n} 份资料` + (pending ? '，等待管理员审核' : ''), tw: `已發布 ${n} 份資料` + (pending ? '，等待管理員審核' : '') }),
   videoNotFound: () => ({ vi: 'Không tìm thấy video hoặc bạn không có quyền xem', en: 'Video not found or you do not have permission to view it', cn: '未找到视频或您无权查看', tw: '找不到影片或您沒有查看權限' }),
-  videoDeleted:  () => ({ vi: 'Đã xóa video', en: 'Video deleted', cn: '视频已删除', tw: '影片已刪除' }),
+  videoDeleted:  () => ({ vi: 'Đã chuyển video vào thùng rác (giữ 30 ngày)', en: 'Video moved to the trash (kept 30 days)', cn: '视频已移入回收站（保留 30 天）', tw: '影片已移入垃圾桶（保留 30 天）' }),
   videoApproved: () => ({ vi: 'Đã duyệt video', en: 'Video approved', cn: '视频已批准', tw: '影片已核准' }),
   delPartial: (m) => ({ vi: 'Đã xóa bản ghi nhưng chưa xóa được file: ' + m, en: 'The record was deleted, but the file could not be deleted: ' + m, cn: '记录已删除，但文件未能删除：' + m, tw: '紀錄已刪除，但檔案未能刪除：' + m }),
   regAck:      () => ({ vi: 'Đăng ký thành công. Tài khoản đang chờ quản trị viên duyệt.', en: 'Registration successful. Your account is waiting for administrator approval.', cn: '注册成功。账户正在等待管理员审核。', tw: '註冊成功。帳戶正在等待管理員審核。' }),
@@ -13779,33 +13802,50 @@ async function renderThungRac(){
    .sort((x, y) => new Date(y.deleted_at) - new Date(x.deleted_at));
   const vis = trRows.map((r, i) => [r, i]).filter(([r]) => !trFilter || r.kind === trFilter);
   const cnt = k => trRows.filter(r => r.kind === k).length;
+  const leftOf = r => Math.max(0, TR_DAYS - Math.floor((Date.now() - new Date(r.deleted_at)) / 864e5));
+  const delAllTxt = !trFilter ? 'Xóa tất cả trong thùng rác'
+    : trFilter === 'doc' ? 'Xóa tất cả tài liệu trong thùng rác'
+    : trFilter === 'video' ? 'Xóa tất cả video trong thùng rác'
+    : 'Xóa tất cả ' + trVi(trFilter) + ' trong thùng rác';
   $('#page').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px">
       <h2 style="margin:0">Thùng rác</h2>
       <span class="meta">Đề thi, bài tập, tài liệu và video đã xóa được giữ tối đa ${TR_DAYS} ngày rồi tự xóa hẳn (kể cả file).</span></div>
     ${trashNote ? `<p class="meta" style="color:#b45309;margin:0 0 8px">${esc(trashNote)}</p>` : ''}
-    <div class="row" style="margin-bottom:8px;flex-wrap:wrap;align-items:center">
-      <select id="trFilter" style="width:auto">
-        <option value="">Tất cả loại (${trRows.length})</option>
-        ${Object.keys(TR_LABEL).map(k => `<option value="${k}" ${trFilter === k ? 'selected' : ''}>${TR_ICON[k]} ${TR_LABEL[k]} (${cnt(k)})</option>`).join('')}
-      </select>
-      <button class="btn ghost" id="trRestoreSel" type="button">Khôi phục đã chọn</button>
-      <button class="btn dn" id="trPurgeSel" type="button">Xóa vĩnh viễn đã chọn</button>
-      <button class="btn dn" id="trPurgeAll" type="button" ${vis.length ? '' : 'disabled'}>${trFilter ? 'Xóa tất cả ' + trVi(trFilter) + ' trong thùng rác' : 'Xóa tất cả trong thùng rác'}</button></div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="btn sm ${trFilter === '' ? '' : 'ghost'}" type="button" data-trf="">Tất cả (${trRows.length})</button>
+      ${Object.keys(TR_LABEL).map(k => `<button class="btn sm ${trFilter === k ? '' : 'ghost'}" type="button" data-trf="${k}">${TR_ICON[k]} ${TR_LABEL[k]} (${cnt(k)})</button>`).join('')}
+    </div>
+    <div class="row" style="margin-bottom:8px;align-items:center">
+      <span class="meta"><span>Đã chọn</span>: <b id="trSelN">0</b>/${vis.length}</span>
+      <button class="btn ghost" id="trRestoreSel" type="button" disabled>Khôi phục đã chọn</button>
+      <button class="btn dn" id="trPurgeSel" type="button" disabled>Xóa vĩnh viễn đã chọn</button>
+      <button class="btn ghost" id="trRestoreAll" type="button" ${vis.length ? '' : 'disabled'}>Khôi phục tất cả</button>
+      <button class="btn dn" id="trPurgeAll" type="button" ${vis.length ? '' : 'disabled'}>${delAllTxt}</button></div>
     <div style="overflow:auto"><table class="tbl">
       <tr><th><input type="checkbox" id="trAll" style="width:auto"></th><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th></th></tr>
       ${vis.map(([r, i]) => {
-        const left = Math.max(0, TR_DAYS - Math.floor((Date.now() - new Date(r.deleted_at)) / 864e5));
+        const left = leftOf(r);
         return `<tr><td><input type="checkbox" class="trChk" data-i="${i}" style="width:auto"></td>
-          <td>${TR_ICON[r.kind]} ${r.label}</td><td>${esc(shownTitle(r))}</td><td class="meta">${btFmt(r.deleted_at)}</td><td>${left} ngày</td>
+          <td>${TR_ICON[r.kind]} ${r.label}</td><td>${esc(shownTitle(r))}</td><td class="meta">${btFmt(r.deleted_at)}</td>
+          <td>${left} ngày${left <= 3 ? ` <span class="badge warn">Sắp xóa</span>` : ''}</td>
           <td style="white-space:nowrap"><button class="btn sm ghost" data-act="trRestore" data-k="${r.kind}" data-id="${r.id}">Khôi phục</button>
           <button class="btn sm dn" data-act="trPurge" data-k="${r.kind}" data-id="${r.id}">Xóa vĩnh viễn</button></td></tr>`;
       }).join('') || '<tr><td colspan="6" class="meta">Thùng rác trống.</td></tr>'}
     </table></div>`;
-  const picked = () => [...document.querySelectorAll('.trChk:checked')].map(c => trRows[+c.dataset.i]).map(r => ({ kind: r.kind, id: r.id }));
-  $('#trFilter').onchange = e => { trFilter = e.target.value; renderThungRac(); };
-  $('#trAll').onchange = e => document.querySelectorAll('.trChk').forEach(c => c.checked = e.target.checked);
+  const checks = () => [...document.querySelectorAll('.trChk')];
+  const picked = () => checks().filter(c => c.checked).map(c => trRows[+c.dataset.i]).map(r => ({ kind: r.kind, id: r.id }));
+  const sync = () => {
+    const n = checks().filter(c => c.checked).length;
+    $('#trSelN').textContent = n;
+    $('#trRestoreSel').disabled = $('#trPurgeSel').disabled = !n;
+    $('#trAll').checked = n > 0 && n === checks().length;
+  };
+  document.querySelectorAll('[data-trf]').forEach(b => b.onclick = () => { trFilter = b.dataset.trf; renderThungRac(); });
+  $('#trAll').onchange = e => { checks().forEach(c => c.checked = e.target.checked); sync(); };
+  checks().forEach(c => c.onchange = sync);
   $('#trRestoreSel').onclick = () => { const p = picked(); if (!p.length) return toast('Chọn ít nhất một mục.', 'err'); trRestoreItems(p); };
   $('#trPurgeSel').onclick = () => { const p = picked(); if (!p.length) return toast('Chọn ít nhất một mục.', 'err'); trPurgeItems(p); };
+  $('#trRestoreAll').onclick = () => trRestoreItems(vis.map(([r]) => ({ kind: r.kind, id: r.id })));
   $('#trPurgeAll').onclick = () => trPurgeItems(vis.map(([r]) => ({ kind: r.kind, id: r.id })), true);
 }
 async function trRestoreItems(items){
