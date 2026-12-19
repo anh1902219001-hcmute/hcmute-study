@@ -5548,7 +5548,7 @@ async function renderDocs(m){
       ${!m.pending && isAdmin() ? '<button class="btn" id="goUpload" type="button">+ Đăng tài liệu</button>' : ''}
     </div>
     <div class="filters">
-      <select id="fSubj"><option value="">Mọi môn học</option>${subjects.map(sj => `<option value="${sj.id}" ${flt.subj == sj.id ? 'selected' : ''}>${esc(subjLabel(sj))}</option>`).join('')}</select>
+      <select id="fSubj"><option value="">Mọi môn học</option>${subjects.map(sj => `<option value="${sj.id}" ${flt.subj && String(flt.subj) === String(sj.id) ? 'selected' : ''}>${esc(subjLabel(sj))}</option>`).join('')}</select>
       <select id="fCat"><option value="">Tất cả chương</option>
         ${cats.map(c => `<option value="${c.id}" ${String(c.id) === flt.cat ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}
       </select>
