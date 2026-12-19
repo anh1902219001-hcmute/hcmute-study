@@ -2397,7 +2397,7 @@ const I18N = (() => {
   }
   function tr0(s){
     if (lang === 'vi' || !s) return s;
-    const cv = s.match(/^\s*Code web thay đổi, phiên bản v(\d+)(?:\s*\(mã #(\w+)\))?\s*$/);
+    const cv = s.match(/^\s*Code web thay đổi, phiên bản v([\d.]+)(?:\s*\(mã #(\w+)\))?\s*$/);
     if (cv) {
       const code = cv[2] ? ' (' + (lang.startsWith('en') ? 'code #' : lang === 'zh-CN' ? '代码 #' : '代碼 #') + cv[2] + ')' : '';
       return (lang.startsWith('en') ? 'Website code changed, version v' : lang === 'zh-CN' ? '网站代码已更改，版本 v' : '網站程式碼已變更，版本 v') + cv[1] + code;
@@ -4747,56 +4747,101 @@ document.addEventListener('click', async e => {
   if (error) return toast('Xóa thất bại: ' + error.message, 'err');
   toast('Đã xóa khóa API'); botKeyRender();
 });
-async function botThrowServer(error){
-  let msg = '';
-  try { const b = await error.context.json(); msg = b?.error || b?.message || ''; } catch (_) {}
-  if (msg || error.context) throw Object.assign(new Error(msg || ('Mã lỗi ' + (error.context?.status || '?'))), { server: true });
-  throw error;
+// Đọc lỗi thật từ Edge Function: mã HTTP + nội dung (thay cho "Mã lỗi ?")
+async function botErrInfo(e){
+  let status = Number(e?.context?.status || e?.status || 0) || 0, msg = '';
+  try {
+    const c = e?.context;
+    if (c && typeof c.clone === 'function') {
+      const t = await c.clone().text();
+      try {
+        const j = JSON.parse(t);
+        const m = j?.error?.message ?? j?.error ?? j?.message ?? j?.answer ?? '';
+        msg = typeof m === 'string' ? m : JSON.stringify(m);
+        status = status || Number(j?.status || j?.error?.status || j?.code || 0) || 0;
+      } catch (_) { msg = String(t || '').slice(0, 300); }
+    }
+  } catch (_) {}
+  if (!msg) msg = String(e?.message || e || '');
+  if (!status) { const m = msg.match(/\b([1-5]\d{2})\b/); if (m) status = +m[1]; }
+  return { status, msg: msg.trim() };
+}
+// Chuyển lỗi kỹ thuật thành thông báo dễ hiểu, nói rõ cách xử lý
+function botErrText(st, msg){
+  const m = String(msg || '').toLowerCase();
+  const tech = isAdmin() ? '\n\n[Chi tiết cho quản trị viên] ' + (st ? 'Mã ' + st + ': ' : '') + String(msg || 'không có nội dung').slice(0, 300) : '';
+  if (st === 401 || st === 403 || /api[_ -]?key|x-api-key|authentication|unauthori[sz]ed|invalid.*key|permission/.test(m))
+    return 'Khóa API của trợ lý chưa đúng hoặc đã hết hiệu lực. ' + (isAdmin() ? 'Bấm biểu tượng 🔑 trên khung chat để nhập lại khóa.' : 'Báo quản trị viên nhập lại khóa API.') + tech;
+  if (st === 402 || /credit|billing|balance|quota/.test(m))
+    return 'Tài khoản AI đã hết số dư hoặc hết hạn mức. Báo quản trị viên nạp thêm.' + tech;
+  if (st === 404 || /not[_ ]found|no such function|model/.test(m))
+    return 'Máy chủ chưa có hàm claude-chat hoặc tên mô hình AI không còn dùng được. Quản trị viên kiểm tra hàm claude-chat trên Supabase.' + tech;
+  if (st === 429 || /rate.?limit|too many/.test(m))
+    return 'Trợ lý đang nhận quá nhiều câu hỏi. Đợi khoảng một phút rồi bấm Gửi lại.' + tech;
+  if (st === 529 || /overload/.test(m))
+    return 'Máy chủ AI đang quá tải. Đợi ít phút rồi bấm Gửi lại.' + tech;
+  if (st >= 500)
+    return 'Máy chủ AI đang gặp sự cố tạm thời. Bấm Gửi lại sau ít phút.' + tech;
+  return 'Máy chủ AI báo lỗi' + (st ? ' (mã ' + st + ')' : '') + (msg ? ': ' + String(msg).slice(0, 160) : '. Chưa rõ nguyên nhân, hãy thử lại') + '.' + tech;
 }
 async function botInvoke(q){
   const lg = botLangNow();   // trợ lý trả lời đúng ngôn ngữ đang chọn trên website
-  const call = () => botWithTimeout(
-    sb.functions.invoke('claude-chat', { body: { question: lg === 'vi' ? q : q + '\n\n[Reply in ' + BOT_LANG_NAME[lg] + ']', history: botHist.slice(-6), lang: lg } }), BOT_TIMEOUT_MS);
-  try {
-    const { data, error } = await call();
-    if (error) await botThrowServer(error);
-    if (data && data.error && !data.answer) throw Object.assign(new Error(data.error), { server: true });
-    return data;
-  } catch (e) {
-    if (e && e.server) throw e;
-    const m = String(e?.message || e);
-    if (/timeout|network|fetch|failed|load/i.test(m) && !/timeout/i.test(m)) {
-      await new Promise(r => setTimeout(r, 1500));
-      const { data, error } = await call();
-      if (error) throw error;
-      return data;
+  const once = async (hist) => {
+    let res;
+    try {
+      res = await botWithTimeout(
+        sb.functions.invoke('claude-chat', { body: { question: lg === 'vi' ? q : q + '\n\n[Reply in ' + BOT_LANG_NAME[lg] + ']', history: hist, lang: lg } }), BOT_TIMEOUT_MS);
+    } catch (e) {
+      if (/timeout/i.test(String(e?.message || e))) throw e;
+      const i = await botErrInfo(e); const er = new Error(i.msg || 'network'); er.status = i.status; er.net = !i.status; throw er;
     }
+    const { data, error } = res;
+    if (error) { const i = await botErrInfo(error); const er = new Error(i.msg); er.status = i.status; er.net = !i.status && /fetch|network|failed|load/i.test(i.msg); throw er; }
+    // Hàm có thể trả HTTP 200 nhưng nội dung là lỗi
+    const ans = String(data?.answer || '').trim();
+    if (data?.error || data?.ok === false || /^Máy chủ AI báo lỗi/i.test(ans)) {
+      const raw = typeof data?.error === 'string' ? data.error : data?.error?.message || ans || '';
+      const st = Number(data?.status || data?.error?.status || (raw.match(/\b([1-5]\d{2})\b/) || [])[1] || 0);
+      const er = new Error(raw); er.status = st; throw er;
+    }
+    return data;
+  };
+  let hist = botHist.slice(-6);
+  try { return await once(hist); }
+  catch (e) {
+    if (/timeout/i.test(String(e?.message || e))) throw e;
+    const transient = e.net || [429, 502, 503, 504, 529].includes(e.status);
+    if (e.status === 400 && hist.length) { hist = []; return await once(hist); }   // lịch sử hội thoại lỗi định dạng: thử lại không kèm lịch sử
+    if (transient) { await new Promise(r => setTimeout(r, 1500)); return await once(hist); }
     throw e;
   }
 }
+let botErrMsg = '';
 async function botClaude(q, isErr){
   if (botBusy) { botAdd('bot', 'Mình đang trả lời câu trước, bạn đợi một chút nhé.'); return; }
   botBusy = true;
   botAdd('bot', 'Đang suy nghĩ…');
   const waitEl = $('#botMsgs').lastChild;
   let ans = '';
-  botLastErr = '';
+  botLastErr = ''; botErrMsg = '';
   try {
     const data = await botInvoke(q);
     ans = String(data?.answer || '').trim();
   } catch (e) {
-    botLastErr = e && e.server ? 'server:' + e.message : /timeout/i.test(String(e?.message || e)) ? 'timeout' : 'network';
+    if (/timeout/i.test(String(e?.message || e))) botLastErr = 'timeout';
+    else if (e && e.net) botLastErr = 'network';
+    else { botLastErr = 'server'; botErrMsg = botErrText(e?.status || 0, e?.message); }
   } finally { botBusy = false; }
   waitEl.remove();
   if (!ans) {
     botAdd('bot', botLastErr === 'timeout'
       ? 'Yêu cầu quá lâu (trên 60 giây) nên đã dừng. Bạn thử lại sau ít phút hoặc hỏi ngắn hơn.'
-      : botLastErr.startsWith('server:')
-        ? 'Máy chủ AI báo lỗi: ' + botLastErr.slice(7)
       : botLastErr === 'network'
         ? 'Không kết nối được đến trợ lý. Kiểm tra mạng rồi thử lại.'
-        : 'Mình chưa tìm thấy câu trả lời phù hợp. Bạn thử hỏi ngắn gọn hơn (ví dụ: \"đăng tài liệu\", \"tua video\", \"đổi mật khẩu\") hoặc chọn một gợi ý bên dưới.');
-    if (botLastErr) {   // lỗi mạng hoặc quá thời gian: cho gửi lại đúng câu hỏi vừa rồi
+        : botLastErr === 'server'
+          ? botErrMsg
+          : 'Mình chưa tìm thấy câu trả lời phù hợp. Bạn thử hỏi ngắn gọn hơn (ví dụ: \"đăng tài liệu\", \"tua video\", \"đổi mật khẩu\") hoặc chọn một gợi ý bên dưới.');
+    if (botLastErr) {   // mọi loại lỗi gọi AI đều cho gửi lại đúng câu hỏi vừa rồi
       const rb = document.createElement('button');
       rb.type = 'button'; rb.className = 'btn sm'; rb.style.cssText = 'display:block;margin-top:6px'; rb.textContent = botT('Gửi lại');
       rb.onclick = () => { rb.remove(); botClaude(q, isErr); };
@@ -4806,7 +4851,7 @@ async function botClaude(q, isErr){
     if (isErr) botErrHint();
     return;
   }
-  botHist.push({ role: 'user', content: q }, { role: 'assistant', content: ans });
+  botHist.push({ role: 'user', content: q }, { role: 'assistant', content: ans });   // chỉ lưu câu trả lời thật, không lưu thông báo lỗi
   botAdd('bot', ans, null, true);
   botChips(botSuggest.slice(0, 4));
   if (isErr) botErrHint();
@@ -13040,10 +13085,45 @@ if (!keys.length)
 return `<p class="meta">${nkT('Không có giá trị trước/sau được ghi nhận cho sự kiện này.')}</p>`;
 return `<div style="overflow-x:auto"><table class="tbl"><tr><th>${nkT('Trường')}</th><th>${nkT('Trước')}</th><th>${nkT('Sau')}</th></tr>${keys.map(k => `<tr><td><b>${esc(k)}</b></td><td style="background:#b91c1c1a;word-break:break-word">${audVal(o[k])}</td><td style="background:#15803d1a;word-break:break-word">${audVal(n[k])}</td></tr>`).join('')}</table></div>`;
 }
-// Số phiên bản x.y.z: tăng z sau mỗi lần sửa code (tools/bump_version.py); nếu z > 10 thì z về 0 và ô số 2 (y) tăng 1.
+// Số phiên bản x.y.z tự tăng trên máy chủ (version_auto_setup.sql); APP_VERSION chỉ là số dự phòng, không cần chạy tools/bump_version.py nữa.
 const APP_VERSION = '1.3.4';
 // Mã triển khai: script tools/dat_ban_trien_khai.py ghi thời điểm mới vào đây mỗi lần triển khai (làm nội dung file luôn đổi)
 const DEPLOY_STAMP = 'chua-dat';
+// ---- Số phiên bản TỰ TĂNG khi mã nguồn đổi (máy chủ giữ số phiên bản, mọi người thấy cùng một số) ----
+// Quy tắc x.y.z: mỗi lần mã băm của trang đổi thì z + 1; nếu z > 10 thì z về 0 và y + 1.
+// APP_VERSION chỉ là số dự phòng khi chưa cài version_auto_setup.sql hoặc mất kết nối.
+let _verP = null;
+async function versionSync(force) {
+  if (_verP && !force) return _verP;
+  _verP = (async () => {
+    if (!window.crypto || !crypto.subtle) throw new Error('no-crypto');
+    const h = await cvHash();
+    const { data, error } = await sb.rpc('site_version_sync', { p_hash: h });
+    if (error) throw error;
+    let o = Array.isArray(data) ? data[0] : data;
+    if (typeof o === 'string') { try { const j = JSON.parse(o); if (j && typeof j === 'object') o = j; } catch (_) { } }
+    if (o && typeof o === 'object') return { ver: String(o.version || o.ver || ''), at: o.changed_at || o.updated_at || '', hash: o.hash || h, bumped: !!o.bumped };
+    if (typeof o === 'string' && /^\d+\.\d+\.\d+$/.test(o)) return { ver: o, at: '', hash: h, bumped: false };
+    return { ver: '', at: '', hash: h, bumped: false, legacy: true };   // hàm cũ chỉ trả số build, không đủ dạng x.y.z
+  })();
+  _verP.catch(() => { _verP = null; });
+  return _verP;
+}
+// Quản trị viên vừa vào web là kiểm tra ngay (không cần mở trang Nhật ký), nên đăng file mới xong chỉ cần mở web là số phiên bản nhảy
+(function verAuto() {
+  let n = 0;
+  const t = setInterval(() => {
+    n++;
+    try {
+      if (typeof me !== 'undefined' && me) {
+        clearInterval(t);
+        if (isAdmin()) setTimeout(() => { versionSync().then(r => { if (r && r.bumped) toast('Code web thay đổi, phiên bản v' + r.ver); }).catch(() => { }); }, 3000);
+        return;
+      }
+    } catch (_) { }
+    if (n > 60) clearInterval(t);
+  }, 2000);
+})();
 const NK_TPL = [
   [/^Xóa tài liệu: "(.*)"$/s, (m, k) => ({ en: `Deleted document: "${m[1]}"`, zh: `删除文档：“${m[1]}”`, zt: `刪除文件：「${m[1]}」` })[k]],
   [/^Tải lên (tài liệu|video): "(.*)" \((.*), (.*)\) - (đã đăng|chờ duyệt)$/s, (m, k) => {
@@ -13109,15 +13189,17 @@ async function audVersionRender(rows) {
     const m = (JSON.stringify(dep.new_values || '') + ' ' + (dep.description || '')).match(/[0-9a-f]{12}/i);
     rec = m ? m[0] : '';
   }
-  // Số phiên bản tự tăng: CSDL tăng số build khi mã băm đổi (chỉ khi có mã băm hợp lệ)
-  let ver = '';
+  // Số phiên bản tự tăng: lấy từ máy chủ, cùng nguồn với mã băm và thời điểm triển khai bên dưới
+  let ver = APP_VERSION, vInfo = null, vNote = '';
   if (cur !== '—') {
     try {
-      const { data, error } = await sb.rpc('site_version_sync', { p_hash: cur.replace('#', '') });
-      if (!error && data) ver = String(data);
-    } catch (e) { }
+      vInfo = await versionSync();
+      if (vInfo.ver) ver = vInfo.ver;
+      else vNote = 'Hàm site_version_sync trên máy chủ là bản cũ (chỉ trả số build). Chạy version_auto_setup.sql để số phiên bản tự tăng; đang hiện số dự phòng.';
+    } catch (e) { vNote = 'Chưa đồng bộ được số phiên bản với máy chủ (' + (e && e.message ? e.message : 'lỗi') + '); đang hiện số dự phòng.'; }
   }
-  ver = APP_VERSION;   // số phiên bản hiển thị cố định theo APP_VERSION (1.2.3); CSDL vẫn đồng bộ mã băm ở bước trên
+  if (!rec && vInfo && vInfo.hash) rec = vInfo.hash;
+  const deployText = DEPLOY_STAMP !== 'chua-dat' ? DEPLOY_STAMP : (vInfo && vInfo.at ? new Date(vInfo.at).toLocaleString(I18N.loc()) : '—');
   const status = !rec ? T('Chưa có bản ghi để so sánh') : (cur.indexOf(rec) >= 0 ? T('Khớp với bản đã ghi nhận') : T('Khác bản đã ghi nhận — kiểm tra thay đổi'));
   const when = dep ? ` (${T('ghi lúc')} ${new Date(dep.occurred_at).toLocaleString(I18N.loc())})` : '';
   await nkRegion();
@@ -13125,12 +13207,13 @@ async function audVersionRender(rows) {
   const regionLines = `<div class="meta">${T('Dịch vụ khu vực')}: ${geo}</div>
     <div class="meta">${T('Gửi khu vực vào CSDL')}: ${nkHintErr ? T('lỗi') + ': ' + esc(nkHintErr) : 'OK'} · ${T('Đọc khu vực từ CSDL')}: ${nkReadErr ? T('lỗi') + ': ' + esc(nkReadErr) : 'OK'}</div>`;
   el.innerHTML = `<div><b>${T('Phiên bản web')}</b> · ${T('Số phiên bản')}: <code>${esc(ver)}</code></div>
-    <div>${T('Bản triển khai')}: <code>${esc(DEPLOY_STAMP)}</code></div>
+    <div>${T('Bản triển khai')}: <code>${esc(deployText)}</code></div>
     <div>${T('Mã băm đang chạy')}: <code>${esc(cur)}</code> <span class="meta">(${T('Tính từ mã nguồn trang đang mở')})</span></div>
     <div>${T('Mã băm đã ghi nhận gần nhất')}: <code>${rec ? '#' + esc(rec) : '—'}</code>${esc(when)}</div>
     <div>${esc(status)}</div>
     ${regionLines}
-    <div class="meta">${T('Số build tăng khi mã nguồn đổi so với lần ghi nhận trước. Lần đầu chỉ ghi mốc.')}</div>`;
+    <div class="meta">${T('Số build tăng khi mã nguồn đổi so với lần ghi nhận trước. Lần đầu chỉ ghi mốc.')}</div>
+    ${vNote ? '<div class="meta" style="color:#b45309">' + esc(vNote) + '</div>' : ''}`;
 }
 function nkT(x) { return I18N.tr(x); }
 // Khu vực theo ngôn ngữ đang chọn: tên quốc gia lấy từ mã quốc gia (Intl), thành phố/tỉnh giữ như dịch vụ trả về
