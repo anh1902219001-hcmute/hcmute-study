@@ -1014,7 +1014,7 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
     <div class="bh"><span>🤖 Trợ lý hướng dẫn</span><span><button id="botKeyBtn" class="hidden" type="button" aria-label="Nhập khóa API" title="Nhập khóa API">🔑</button> <button id="botMin" type="button" aria-label="Thu nhỏ" title="Thu nhỏ">–</button> <button id="botClose" type="button" aria-label="Đóng">✕</button></span></div>
     <div id="botKeyPane" class="hidden" style="padding:10px;border-bottom:1px solid rgba(128,128,128,.3);font-size:13px">
       <div id="botKeyState" style="margin-bottom:6px"></div>
-      <input id="botKeyIn" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa API Beeknoee (sk-bee-...)" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+      <input id="botKeyIn" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa API OpenAI/ChatGPT (sk-...)" style="width:100%;box-sizing:border-box;margin-bottom:6px">
       <button class="btn sm" id="botKeySave" type="button">Lưu khóa</button>
       <button class="btn sm ghost" id="botKeyDel" type="button">Xóa</button>
       <div style="margin-top:6px;opacity:.75">Khóa lưu trên máy chủ, chỉ quản trị viên ghi được, không hiển thị lại. Mọi tài khoản dùng chung khóa này khi chat với AI.</div>
@@ -4619,7 +4619,7 @@ const BOT_KB = [
       : 'Ở mục "Bài tập", bạn xem đề và file đính kèm, rồi bấm "Nộp bài" để tải bài làm lên trước hạn nộp (nộp lại được khi còn hạn). Quá hạn thì không nộp được nữa.', go: 'baitap' },
   { t: 'Thùng rác', k: ['thung rac','khoi phuc','xoa vinh vien','khoi phuc de thi','da xoa'],
     a: () => isStaff()
-      ? 'Đề thi và bài tập đã xóa được giữ ${TR_DAYS} ngày trong "Thùng rác", sau đó tự xóa hẳn. Tại đây bạn tick để khôi phục hoặc xóa vĩnh viễn.'.replace('${TR_DAYS}', TR_DAYS)
+      ? 'Đề thi, bài tập, tài liệu và video đã xóa được giữ tối đa ${TR_DAYS} ngày trong "Thùng rác", sau đó tự xóa hẳn. Tại đây bạn tick để khôi phục hoặc xóa vĩnh viễn.'.replace('${TR_DAYS}', TR_DAYS)
       : 'Mục "Thùng rác" chỉ dành cho giáo viên và quản trị viên.', go: () => isStaff() ? 'thungrac' : undefined },
   { t: 'Quản trị (admin)', k: ['quan tri','admin','thanh vien','khoa tai khoan','tao mon hoc','them mon','xoa mon'],
     a: () => me && isAdmin()
@@ -4718,7 +4718,7 @@ function botWithTimeout(p, ms){
 // Gọi máy chủ với timeout; lỗi mạng tạm thời được thử lại đúng một lần.
 const BOT_LANG_NAME = { 'vi': 'tiếng Việt', 'en-US': 'English (US spelling)', 'en-GB': 'English (British spelling)', 'zh-CN': '简体中文', 'zh-TW': '繁體中文' };
 const botLangNow = () => { try { const l = localStorage.getItem('lang') || 'vi'; return BOT_LANG_NAME[l] ? l : 'vi'; } catch (_) { return 'vi'; } };
-// Khóa API do quản trị viên nhập, lưu trên máy chủ; mọi tài khoản dùng chung qua hàm claude-chat.
+// Khóa API do quản trị viên nhập, lưu trên máy chủ; mọi tài khoản dùng chung qua hàm chatgpt-chat.
 function botKeyVis(){
   const b = $('#botKeyBtn'); if (!b) return;
   b.classList.toggle('hidden', !isAdmin());
@@ -4727,7 +4727,7 @@ function botKeyVis(){
 async function botKeyRender(){
   const el = $('#botKeyState');
   el.textContent = 'Đang kiểm tra…';
-  const { data, error } = await sb.rpc('admin_secret_status', { k: 'ANTHROPIC_API_KEY' });
+  const { data, error } = await sb.rpc('admin_secret_status', { k: 'OPENAI_API_KEY' });
   el.textContent = error ? 'Chưa cài hàm lưu khóa trên máy chủ (chạy ai_key_setup.sql).'
     : (data && data.has_value ? 'Đã có khóa: ' + data.masked + ' · cập nhật ' + fmtDate(data.updated_at) : 'Chưa có khóa API.');
 }
@@ -4738,12 +4738,12 @@ document.addEventListener('click', async e => {
   if (t.id === 'botKeySave') {
     const v = $('#botKeyIn').value.trim();
     if (v.length < 20) return toast('Khóa API không hợp lệ', 'err');
-    const { error } = await sb.rpc('admin_set_secret', { k: 'ANTHROPIC_API_KEY', v });
+    const { error } = await sb.rpc('admin_set_secret', { k: 'OPENAI_API_KEY', v });
     if (error) return toast('Lưu thất bại: ' + error.message, 'err');
     $('#botKeyIn').value = ''; toast('Đã lưu khóa API cho tất cả tài khoản'); botKeyRender(); return;
   }
   if (!confirm('Xóa khóa API? Trợ lý AI sẽ ngừng trả lời với mọi tài khoản.')) return;
-  const { error } = await sb.rpc('admin_set_secret', { k: 'ANTHROPIC_API_KEY', v: '' });
+  const { error } = await sb.rpc('admin_set_secret', { k: 'OPENAI_API_KEY', v: '' });
   if (error) return toast('Xóa thất bại: ' + error.message, 'err');
   toast('Đã xóa khóa API'); botKeyRender();
 });
@@ -4775,7 +4775,7 @@ function botErrText(st, msg){
   if (st === 402 || /credit|billing|balance|quota/.test(m))
     return 'Tài khoản AI đã hết số dư hoặc hết hạn mức. Báo quản trị viên nạp thêm.' + tech;
   if (st === 404 || /not[_ ]found|no such function|model/.test(m))
-    return 'Máy chủ chưa có hàm claude-chat hoặc tên mô hình AI không còn dùng được. Quản trị viên kiểm tra hàm claude-chat trên Supabase.' + tech;
+    return 'Máy chủ chưa có hàm chatgpt-chat hoặc tên mô hình AI không còn dùng được. Quản trị viên kiểm tra hàm chatgpt-chat trên Supabase.' + tech;
   if (st === 429 || /rate.?limit|too many/.test(m))
     return 'Trợ lý đang nhận quá nhiều câu hỏi. Đợi khoảng một phút rồi bấm Gửi lại.' + tech;
   if (st === 529 || /overload/.test(m))
@@ -4790,7 +4790,7 @@ async function botInvoke(q){
     let res;
     try {
       res = await botWithTimeout(
-        sb.functions.invoke('claude-chat', { body: { question: lg === 'vi' ? q : q + '\n\n[Reply in ' + BOT_LANG_NAME[lg] + ']', history: hist, lang: lg } }), BOT_TIMEOUT_MS);
+        sb.functions.invoke('chatgpt-chat', { body: { question: lg === 'vi' ? q : q + '\n\n[Reply in ' + BOT_LANG_NAME[lg] + ']', history: hist, lang: lg } }), BOT_TIMEOUT_MS);
     } catch (e) {
       if (/timeout/i.test(String(e?.message || e))) throw e;
       const i = await botErrInfo(e); const er = new Error(i.msg || 'network'); er.status = i.status; er.net = !i.status; throw er;
@@ -6388,6 +6388,10 @@ async function renderAdmin(){
          ['Chờ duyệt (TL)', s.pending_documents], ['Video', s.videos], ['Lượt xem', s.views], ['Lượt tải', s.downloads],
          ['Dung lượng TL', fmtSize(s.storage_bytes)], ['Bình luận', s.comments]]
         .map(([l, v]) => `<div class="stat"><b>${v}</b>${l}</div>`).join('')}
+    </div>
+    <div class="row meta" style="margin:-4px 0 10px;gap:8px;align-items:center">
+      <span>Đồng bộ lúc ${new Date().toLocaleString(I18N.loc())} · "Tài liệu" chỉ tính tài liệu đã duyệt (khớp trang chủ); "Tổng gồm riêng tư/chờ duyệt" là toàn bộ dòng trong CSDL, cũng là tổng của biểu đồ định dạng bên dưới.</span>
+      <button class="btn sm ghost" type="button" onclick="renderAdmin()">↻ Làm mới</button>
     </div>
     <h3 class="sec">Phân tích định dạng tài liệu</h3>
     <div class="card filetype-analytics" style="display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:22px!important;align-items:center!important;padding:22px!important;min-height:260px">
@@ -13091,6 +13095,16 @@ const DEPLOY_STAMP = 'chua-dat';
 // ---- Số phiên bản TỰ TĂNG khi mã nguồn đổi (máy chủ giữ số phiên bản, mọi người thấy cùng một số) ----
 // Quy tắc x.y.z: mỗi lần mã băm của trang đổi thì z + 1; nếu z > 10 thì z về 0 và y + 1.
 // APP_VERSION chỉ là số dự phòng khi chưa cài version_auto_setup.sql hoặc mất kết nối.
+// Dự phòng: máy chủ chưa có/lỗi hàm site_version_sync thì lấy số phiên bản ghi gần nhất trong nhật ký (cùng nguồn với trang Nhật ký cập nhật)
+async function versionFromLog(h, err) {
+  let ver = '', at = '';
+  try {
+    const { data } = await sb.from('site_changelog').select('noi_dung,created_at').eq('device_id', 'code-version').order('created_at', { ascending: false }).limit(1);
+    const m = data && data[0] && String(data[0].noi_dung || '').match(/phiên bản v([\d.]+)/);
+    if (m) { ver = m[1]; at = data[0].created_at; }
+  } catch (_) { }
+  return { ver, at, hash: h, bumped: false, fallback: true, errMsg: err ? (err.message || '') : '' };
+}
 let _verP = null;
 async function versionSync(force) {
   if (_verP && !force) return _verP;
@@ -13098,12 +13112,12 @@ async function versionSync(force) {
     if (!window.crypto || !crypto.subtle) throw new Error('no-crypto');
     const h = await cvHash();
     const { data, error } = await sb.rpc('site_version_sync', { p_hash: h });
-    if (error) throw error;
+    if (error) return await versionFromLog(h, error);
     let o = Array.isArray(data) ? data[0] : data;
     if (typeof o === 'string') { try { const j = JSON.parse(o); if (j && typeof j === 'object') o = j; } catch (_) { } }
     if (o && typeof o === 'object') return { ver: String(o.version || o.ver || ''), at: o.changed_at || o.updated_at || '', hash: o.hash || h, bumped: !!o.bumped };
     if (typeof o === 'string' && /^\d+\.\d+\.\d+$/.test(o)) return { ver: o, at: '', hash: h, bumped: false };
-    return { ver: '', at: '', hash: h, bumped: false, legacy: true };   // hàm cũ chỉ trả số build, không đủ dạng x.y.z
+    return await versionFromLog(h, null);   // hàm cũ chỉ trả số build, không đủ dạng x.y.z: lấy số từ nhật ký
   })();
   _verP.catch(() => { _verP = null; });
   return _verP;
@@ -13189,15 +13203,18 @@ async function audVersionRender(rows) {
     rec = m ? m[0] : '';
   }
   // Số phiên bản tự tăng: lấy từ máy chủ, cùng nguồn với mã băm và thời điểm triển khai bên dưới
-  let ver = APP_VERSION, vInfo = null, vNote = '';
+  let ver = APP_VERSION, vInfo = null, vNote = '', vNoteColor = '#b45309';
   if (cur !== '—') {
     try {
       vInfo = await versionSync();
       if (vInfo.ver) ver = vInfo.ver;
-      else vNote = 'Hàm site_version_sync trên máy chủ là bản cũ (chỉ trả số build). Chạy version_auto_setup.sql để số phiên bản tự tăng; đang hiện số dự phòng.';
+      if (vInfo.fallback) {
+        vNoteColor = '#64748b';
+        vNote = 'Số phiên bản đang lấy từ nhật ký (máy chủ chưa có hàm site_version_sync mới). Chạy version_auto_setup.sql một lần để số tự tăng.' + (vInfo.ver ? '' : ' Chưa có bản ghi nào nên hiện số dự phòng.');
+      }
     } catch (e) { vNote = 'Chưa đồng bộ được số phiên bản với máy chủ (' + (e && e.message ? e.message : 'lỗi') + '); đang hiện số dự phòng.'; }
   }
-  if (!rec && vInfo && vInfo.hash) rec = vInfo.hash;
+  if (!rec && vInfo && vInfo.hash && !vInfo.fallback) rec = vInfo.hash;
   const deployText = DEPLOY_STAMP !== 'chua-dat' ? DEPLOY_STAMP : (vInfo && vInfo.at ? new Date(vInfo.at).toLocaleString(I18N.loc()) : '—');
   const status = !rec ? T('Chưa có bản ghi để so sánh') : (cur.indexOf(rec) >= 0 ? T('Khớp với bản đã ghi nhận') : T('Khác bản đã ghi nhận — kiểm tra thay đổi'));
   const when = dep ? ` (${T('ghi lúc')} ${new Date(dep.occurred_at).toLocaleString(I18N.loc())})` : '';
@@ -13212,7 +13229,7 @@ async function audVersionRender(rows) {
     <div>${esc(status)}</div>
     ${regionLines}
     <div class="meta">${T('Số build tăng khi mã nguồn đổi so với lần ghi nhận trước. Lần đầu chỉ ghi mốc.')}</div>
-    ${vNote ? '<div class="meta" style="color:#b45309">' + esc(vNote) + '</div>' : ''}`;
+    ${vNote ? '<div class="meta" style="color:' + vNoteColor + '">' + esc(vNote) + '</div>' : ''}`;
 }
 function nkT(x) { return I18N.tr(x); }
 // Khu vực theo ngôn ngữ đang chọn: tên quốc gia lấy từ mã quốc gia (Intl), thành phố/tỉnh giữ như dịch vụ trả về
@@ -13728,56 +13745,98 @@ async function renderBaiTapForm(){
   };
 }
 
-// ---------- THÙNG RÁC: ĐỀ THI VÀ BÀI TẬP (GIỮ 30 NGÀY) ----------
+// ---------- THÙNG RÁC: ĐỀ THI, BÀI TẬP, TÀI LIỆU, VIDEO (GIỮ TỐI ĐA 30 NGÀY) ----------
 const TR_DAYS = 30;
 let trRows = [];
+let trFilter = '';
+const TR_LABEL = { quiz: 'Đề thi', assignment: 'Bài tập', doc: 'Tài liệu', video: 'Video' };
+const TR_ICON = { quiz: '📝', assignment: '📚', doc: '📄', video: '🎬' };
+const trVi = k => ({ quiz: 'đề thi', assignment: 'bài tập', doc: 'tài liệu', video: 'video' })[k] || k;
+const trFind = it => trRows.find(r => r.id === it.id && r.kind === it.kind);
 async function renderThungRac(){
   await sb.rpc('purge_trash');
-  const [q, a] = await Promise.all([
+  // Tài liệu/video quá 30 ngày: tự xóa vĩnh viễn (kể cả file trong kho lưu trữ)
+  let trashNote = '';
+  try {
+    const cutoff = new Date(Date.now() - TR_DAYS * 864e5).toISOString();
+    const old = await sb.from('trash').select('id,kind,title,storage_path').lt('deleted_at', cutoff);
+    if (old.error) trashNote = trashErr(old.error);
+    else if (old.data?.length) await purgeTrash(old.data);
+  } catch (e) { console.warn(e); }
+  const [q, a, t] = await Promise.all([
     sb.from('quizzes').select('id,title,deleted_at').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
-    sb.from('assignments').select('id,title,deleted_at').not('deleted_at', 'is', null).order('deleted_at', { ascending: false })
+    sb.from('assignments').select('id,title,deleted_at').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
+    sb.from('trash').select('id,kind,title,deleted_at,storage_path').order('deleted_at', { ascending: false })
   ]);
   if (q.error || a.error) return showErr(q.error || a.error);
-  trRows = [...q.data.map(x => ({ ...x, kind: 'quiz', label: 'Đề thi' })), ...a.data.map(x => ({ ...x, kind: 'assignment', label: 'Bài tập' }))];
+  if (t.error && !trashNote) trashNote = trashErr(t.error);
+  const dv = t.error ? [] : (t.data || []).filter(x => x.kind === 'doc' || x.kind === 'video');
+  trRows = [
+    ...q.data.map(x => ({ ...x, kind: 'quiz' })),
+    ...a.data.map(x => ({ ...x, kind: 'assignment' })),
+    ...dv
+  ].map(x => ({ ...x, label: TR_LABEL[x.kind] }))
+   .sort((x, y) => new Date(y.deleted_at) - new Date(x.deleted_at));
+  const vis = trRows.map((r, i) => [r, i]).filter(([r]) => !trFilter || r.kind === trFilter);
+  const cnt = k => trRows.filter(r => r.kind === k).length;
   $('#page').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px">
       <h2 style="margin:0">Thùng rác</h2>
-      <span class="meta">Đề thi và bài tập đã xóa được giữ ${TR_DAYS} ngày rồi tự xóa hẳn.</span></div>
-    <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
+      <span class="meta">Đề thi, bài tập, tài liệu và video đã xóa được giữ tối đa ${TR_DAYS} ngày rồi tự xóa hẳn (kể cả file).</span></div>
+    ${trashNote ? `<p class="meta" style="color:#b45309;margin:0 0 8px">${esc(trashNote)}</p>` : ''}
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap;align-items:center">
+      <select id="trFilter" style="width:auto">
+        <option value="">Tất cả loại (${trRows.length})</option>
+        ${Object.keys(TR_LABEL).map(k => `<option value="${k}" ${trFilter === k ? 'selected' : ''}>${TR_ICON[k]} ${TR_LABEL[k]} (${cnt(k)})</option>`).join('')}
+      </select>
       <button class="btn ghost" id="trRestoreSel" type="button">Khôi phục đã chọn</button>
       <button class="btn dn" id="trPurgeSel" type="button">Xóa vĩnh viễn đã chọn</button>
-      <button class="btn dn" id="trPurgeAll" type="button" ${trRows.length ? '' : 'disabled'}>Xóa tất cả trong thùng rác</button></div>
+      <button class="btn dn" id="trPurgeAll" type="button" ${vis.length ? '' : 'disabled'}>${trFilter ? 'Xóa tất cả ' + trVi(trFilter) + ' trong thùng rác' : 'Xóa tất cả trong thùng rác'}</button></div>
     <div style="overflow:auto"><table class="tbl">
       <tr><th><input type="checkbox" id="trAll" style="width:auto"></th><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th></th></tr>
-      ${trRows.map((r, i) => {
+      ${vis.map(([r, i]) => {
         const left = Math.max(0, TR_DAYS - Math.floor((Date.now() - new Date(r.deleted_at)) / 864e5));
         return `<tr><td><input type="checkbox" class="trChk" data-i="${i}" style="width:auto"></td>
-          <td>${r.label}</td><td>${esc(shownTitle(r))}</td><td class="meta">${btFmt(r.deleted_at)}</td><td>${left} ngày</td>
-          <td><button class="btn sm ghost" data-act="trRestore" data-k="${r.kind}" data-id="${r.id}">Khôi phục</button>
+          <td>${TR_ICON[r.kind]} ${r.label}</td><td>${esc(shownTitle(r))}</td><td class="meta">${btFmt(r.deleted_at)}</td><td>${left} ngày</td>
+          <td style="white-space:nowrap"><button class="btn sm ghost" data-act="trRestore" data-k="${r.kind}" data-id="${r.id}">Khôi phục</button>
           <button class="btn sm dn" data-act="trPurge" data-k="${r.kind}" data-id="${r.id}">Xóa vĩnh viễn</button></td></tr>`;
       }).join('') || '<tr><td colspan="6" class="meta">Thùng rác trống.</td></tr>'}
     </table></div>`;
   const picked = () => [...document.querySelectorAll('.trChk:checked')].map(c => trRows[+c.dataset.i]).map(r => ({ kind: r.kind, id: r.id }));
+  $('#trFilter').onchange = e => { trFilter = e.target.value; renderThungRac(); };
   $('#trAll').onchange = e => document.querySelectorAll('.trChk').forEach(c => c.checked = e.target.checked);
   $('#trRestoreSel').onclick = () => { const p = picked(); if (!p.length) return toast('Chọn ít nhất một mục.', 'err'); trRestoreItems(p); };
   $('#trPurgeSel').onclick = () => { const p = picked(); if (!p.length) return toast('Chọn ít nhất một mục.', 'err'); trPurgeItems(p); };
-  $('#trPurgeAll').onclick = () => trPurgeItems(trRows.map(r => ({ kind: r.kind, id: r.id })), true);
+  $('#trPurgeAll').onclick = () => trPurgeItems(vis.map(([r]) => ({ kind: r.kind, id: r.id })), true);
 }
 async function trRestoreItems(items){
-  for (const it of items) {
+  const dv = items.filter(i => i.kind === 'doc' || i.kind === 'video');
+  let ok = 0;
+  for (const it of items.filter(i => i.kind === 'quiz' || i.kind === 'assignment')) {
     const t = it.kind === 'quiz' ? 'quizzes' : 'assignments';
     const { error } = await sb.from(t).update({ deleted_at: null }).eq('id', it.id);
     if (error) return toast(netErr(error), 'err');
+    ok++;
   }
-  nhatKyLog(`Khôi phục ${items.length} mục từ thùng rác: ${nkTrunc(items.map(it => `${it.kind === 'quiz' ? 'đề thi' : 'bài tập'} "${trRows.find(r => r.id === it.id && r.kind === it.kind)?.title || ''}"`).join('; '), 300)}`);
-  toast(`Đã khôi phục ${items.length} mục`, 'ok');
+  const qa = items.filter(i => i.kind === 'quiz' || i.kind === 'assignment');
+  if (qa.length) nhatKyLog(`Khôi phục ${qa.length} mục từ thùng rác: ${nkTrunc(qa.map(it => `${trVi(it.kind)} "${trFind(it)?.title || ''}"`).join('; '), 300)}`);
+  if (dv.length) {
+    try {
+      const r = await restoreTrash(dv.map(i => i.id));   // tự ghi nhật ký cho từng tài liệu/video
+      ok += r.ok;
+      if (r.fails.length) toast('Không khôi phục được: ' + r.fails.join(' | '), 'err');
+    } catch (e) { toast(netErr(e), 'err'); }
+  }
+  if (ok) toast(`Đã khôi phục ${ok} mục`, 'ok');
   route();
 }
 async function trPurgeItems(items, all){
-  const msg = all ? `Xóa vĩnh viễn toàn bộ ${items.length} mục trong thùng rác? Không thể khôi phục.`
+  if (!items.length) return;
+  const msg = all ? `Xóa vĩnh viễn toàn bộ ${items.length} mục${trFilter ? ' (' + trVi(trFilter) + ')' : ''} trong thùng rác? Không thể khôi phục.`
     : `Xóa vĩnh viễn ${items.length} mục? Không thể khôi phục.`;
   if (!confirm(msg)) return;
   const quizIds = items.filter(i => i.kind === 'quiz').map(i => i.id);
   const asgIds = items.filter(i => i.kind === 'assignment').map(i => i.id);
+  const dvRows = items.filter(i => i.kind === 'doc' || i.kind === 'video').map(trFind).filter(Boolean);
   if (asgIds.length) {
     const { data: files } = await sb.from('assignment_files').select('storage_path').in('assignment_id', asgIds);
     const { data: subs } = await sb.from('assignment_submissions').select('storage_path').in('assignment_id', asgIds);
@@ -13790,7 +13849,12 @@ async function trPurgeItems(items, all){
     const { error } = await sb.from('quizzes').delete().in('id', quizIds);
     if (error) return toast(netErr(error), 'err');
   }
-  nhatKyLog(`Xóa vĩnh viễn ${items.length} mục khỏi thùng rác: ${nkTrunc(items.map(it => `${it.kind === 'quiz' ? 'đề thi' : 'bài tập'} "${trRows.find(r => r.id === it.id && r.kind === it.kind)?.title || ''}"`).join('; '), 300)}`);
+  if (dvRows.length) {
+    try { await purgeTrash(dvRows); }   // xóa file trong kho lưu trữ + dòng trong thùng rác, tự ghi nhật ký
+    catch (e) { return toast(netErr(e), 'err'); }
+  }
+  const qa = items.filter(i => i.kind === 'quiz' || i.kind === 'assignment');
+  if (qa.length) nhatKyLog(`Xóa vĩnh viễn ${qa.length} mục khỏi thùng rác: ${nkTrunc(qa.map(it => `${trVi(it.kind)} "${trFind(it)?.title || ''}"`).join('; '), 300)}`);
   toast(`Đã xóa vĩnh viễn ${items.length} mục`, 'ok');
   route();
 }
