@@ -9795,7 +9795,8 @@ const IDLE_MS = 30 * 60 * 1000;
 // lần vào kế tiếp tính thêm 1 lượt. Mốc hoạt động lưu ở localStorage để nhiều tab dùng chung.
 const VISIT_KEY = 'dstt_visit_v2';
 const readVisit = () => { try { return JSON.parse(localStorage.getItem(VISIT_KEY) || 'null'); } catch (_) { return null; } };
-const writeVisit = (id) => { try { const prev = readVisit(); localStorage.setItem(VISIT_KEY, JSON.stringify({ u: me.id, t: Date.now(), id: id ?? prev?.id ?? null })); } catch (_) {} };
+const todayKey = () => new Date().toDateString();
+const writeVisit = (id) => { try { const prev = readVisit(); localStorage.setItem(VISIT_KEY, JSON.stringify({ u: me.id, t: Date.now(), id: id ?? prev?.id ?? null, d: id != null ? todayKey() : (prev?.d || null) })); } catch (_) {} };
 function deviceId(){
   let id = null;
   try { id = localStorage.getItem('dstt_device_id'); } catch (_) {}
@@ -9835,7 +9836,7 @@ async function logDevice(newVisit){
 }
 async function countVisit(){
   const rec = readVisit();
-  const fresh = !!rec && rec.u === me.id && Date.now() - rec.t < IDLE_MS;
+  const fresh = !!rec && rec.u === me.id && Date.now() - rec.t < IDLE_MS && rec.d === todayKey();
   // Sau khi reset lượt truy cập, lượt cũ trên máy không còn trong bảng: kiểm tra và ghi lại nếu đã mất
   let alive = false;
   if (fresh && rec.id) {
@@ -9852,7 +9853,7 @@ async function countVisit(){
   lastActive = Date.now();
   logDevice(!fresh);
 }
-let lastVisitWrite = 0;
+let lastVisitWrite = 0, visitRolling = false;
 function onUserActive(){
   if (!me) return;
   const now = Date.now();
@@ -9862,6 +9863,13 @@ function onUserActive(){
     return;
   }
   lastActive = now;
+  // Đang dùng web qua nửa đêm: ghi một lượt truy cập mới cho ngày mới
+  const rv = readVisit();
+  if (rv && rv.d && rv.d !== todayKey() && !visitRolling) {
+    visitRolling = true;
+    countVisit().catch(() => {}).finally(() => { visitRolling = false; });
+    return;
+  }
   if (now - lastVisitWrite > 15000) { lastVisitWrite = now; writeVisit(); }
 }
 function stopPresence(){
