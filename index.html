@@ -4735,7 +4735,7 @@ async function botKeyRender(){
   const el = $('#botKeyState');
   el.textContent = 'Đang kiểm tra…';
   const { data, error } = await sb.rpc('admin_secret_status', { k: 'OPENAI_API_KEY' });
-  el.textContent = error ? 'Chưa cài hàm lưu khóa trên máy chủ (chạy ai_key_setup.sql).'
+  el.textContent = error ? 'Lỗi máy chủ: ' + (error.message || error.code || 'không rõ') + ' — nếu báo không tìm thấy hàm, hãy chạy ai_key_setup.sql rồi tải lại trang.'
     : (data && data.has_value ? 'Đã có khóa: ' + data.masked + ' · cập nhật ' + fmtDate(data.updated_at) : 'Chưa có khóa API.');
 }
 document.addEventListener('click', async e => {
