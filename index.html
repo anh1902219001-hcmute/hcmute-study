@@ -7924,8 +7924,39 @@ $('#pinResetForm').onsubmit = async e => {
 
 async function renderAccount(){
   const { data: { user } } = await sb.auth.getUser();
-  const { data: p, error } = await sb.from('profiles').select('full_name').eq('id', me.id).single();
+  const { data: p0, error } = await sb.from('profiles').select('full_name').eq('id', me.id).maybeSingle();
   if (error) return showErr(error);
+  const p = p0 || { full_name: me.full_name || '' };
+  // Tài khoản THPT: chỉ xem thông tin, không đổi họ tên và email (vẫn đổi được mật khẩu)
+  if (isThptAcc()) {
+    $('#page').innerHTML = `<h2 style="margin-top:0">Tài khoản của tôi</h2>
+      ${recovering ? '<p style="color:var(--dn)">Bạn đang đặt lại mật khẩu. Hãy nhập mật khẩu mới bên dưới.</p>' : ''}
+      <div class="form" style="max-width:520px">
+        <div class="card" style="gap:4px">
+          <p class="meta" style="margin:0">Email: ${esc(user?.email || me.email || '')}</p>
+          <p class="meta" style="margin:0">Họ và tên: ${esc(p.full_name || '')}</p>
+          <p style="margin:8px 0 0">Tài khoản học sinh THPT chỉ được xem thông tin. Muốn đổi họ tên hoặc email, hãy liên hệ quản trị viên.</p>
+        </div>
+        <h3 class="sec" style="margin:0">Đổi mật khẩu</h3>
+        <form id="fPass" class="form">
+          <label>Mật khẩu mới (tối thiểu 6 ký tự)<input id="accPass" type="password" minlength="6" autocomplete="new-password" required></label>
+          <label>Nhập lại mật khẩu mới<input id="accPass2" type="password" minlength="6" autocomplete="new-password" required></label>
+          <div><button class="btn" type="submit">Đổi mật khẩu</button></div>
+        </form>
+      </div>${siteFooterHtml()}`;
+    loadPubVisits();
+    $('#fPass').onsubmit = async e => {
+      e.preventDefault();
+      const a = $('#accPass').value, b = $('#accPass2').value;
+      if (a !== b) return toast(msT('pwdMismatch'), 'err');
+      const { error: e2 } = await sb.auth.updateUser({ password: a });
+      if (e2) return toast(netErr(e2), 'err');
+      recovering = false;
+      toast(msT('pwdDone'), 'ok');
+      e.target.reset();
+    };
+    return;
+  }
   $('#page').innerHTML = `
     <h2 style="margin-top:0">Tài khoản của tôi</h2>
     ${recovering ? '<p style="color:var(--dn)">Bạn đang đặt lại mật khẩu. Hãy nhập mật khẩu mới bên dưới.</p>' : ''}
