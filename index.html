@@ -925,7 +925,7 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
 </style>
 <style id="accStatCss">
 /* Thống kê tài liệu đã tải lên (trang Tài khoản) */
-#accDocStats{max-width:720px;margin:0 0 20px}
+#accDocStats{max-width:720px;margin:26px 0 20px}
 #accDocStats .accst-sub{margin:0 0 12px}
 #accDocStats .accst-box{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;margin-top:12px}
 #accDocStats .accst-box h4{margin:0 0 10px;font-size:15px}
@@ -4415,14 +4415,12 @@ async function renderHome(){
       <div class="stat"><b>${cnt.count ?? 0}</b>Tài liệu</div>
       <div class="stat"><b>${mem.count ?? 0}</b>Thành viên</div>
     </div>
-    <div id="accDocStats"></div>
     ${isThptAcc() ? '' : `<h3 class="sec">Chuyên mục</h3>
     <div class="grid">${cats.map(c => `<div class="card cat" data-cat="${c.id}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b></div>`).join('')}</div>`}
     <h3 class="sec">Tài liệu mới cập nhật</h3>${cardGrid(latest.data)}
     <h3 class="sec">Tài liệu được tải nhiều nhất</h3>${cardGrid(top.data)}<h3 class="sec">Video bài giảng nổi bật</h3><div id="hv"></div>${siteFooterHtml()}`;
   homeVideos();
   loadPubVisits();
-  loadAccDocStats();
 }
 
 // ---------- THẺ TÀI LIỆU ----------
@@ -5616,7 +5614,8 @@ async function renderDocs(m){
       <button class="btn ghost sm" id="prev" type="button" ${flt.page === 0 ? 'disabled' : ''}>← Trước</button>
       <span class="meta">Trang ${flt.page + 1}/${total} · ${count || 0} tài liệu</span>
       <button class="btn ghost sm" id="next" type="button" ${flt.page + 1 >= total ? 'disabled' : ''}>Sau →</button>
-    </div>`;
+    </div>
+    ${!m.pending && !m.mine ? '<div id="accDocStats"></div>' : ''}`;
 
   const again = () => renderDocs(mode);
   $('#fCat').onchange = e => { flt.cat = e.target.value; flt.page = 0; again(); };
@@ -5630,6 +5629,7 @@ async function renderDocs(m){
   $('#next').onclick = () => { flt.page++; again(); };
   const gu = $('#goUpload');
   if (gu) gu.onclick = () => { editId = null; location.hash = 'upload'; route(); };
+  if ($('#accDocStats')) loadAccDocStats();
 }
 
 async function removeDoc(id){
@@ -8004,13 +8004,16 @@ async function accFetchMyDocs(){
 }
 function accBarRow(label, n, pct, color){
   return `<div class="accst-row"><span class="accst-lb">${esc(label)}</span>
-    <div class="accst-bar"><i style="width:${pct}%;background:${color}"></i></div>
+    <div class="accst-bar"><i style="width:${pct}%;background:${color};min-width:${n > 0 ? '3px' : '0'}"></i></div>
     <span class="accst-n">${accNum(n)}</span><b class="accst-p">${n > 0 && pct < 0.1 ? '<' + accPctTxt(0.1) : accPctTxt(pct)}</b></div>`;
 }
+let accStatCache = null;
 async function loadAccDocStats(){
   const box = $('#accDocStats');
   if (!box || !me) return;
   const head = '<h3 class="sec" style="margin:0 0 6px">Thống kê tài liệu đã tải lên</h3>';
+  const ck = I18N.lang + '|' + me.id;
+  if (accStatCache && accStatCache.k === ck && Date.now() - accStatCache.t < 30000) { box.innerHTML = accStatCache.h; return; }
   box.innerHTML = head + '<p class="meta">Đang tải…</p>';
   const [mine, all] = await Promise.all([
     accFetchMyDocs(),
@@ -8061,6 +8064,7 @@ async function loadAccDocStats(){
       <div class="accst-share"><span class="big">${shareTxt}</span>
         <p class="meta">Tài liệu đã đăng của bạn chiếm tỉ lệ này trong toàn bộ thư viện</p>
         <span class="meta">${accNum(myOk)} / ${accNum(libOk)}</span></div></div>`;
+  accStatCache = { k: ck, t: Date.now(), h: box.innerHTML };
 }
 
 async function renderAccount(){
