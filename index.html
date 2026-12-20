@@ -925,7 +925,7 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
 </style>
 <style id="accStatCss">
 /* Thống kê tài liệu đã tải lên (trang Tài khoản) */
-#accDocStats{max-width:720px;margin-top:26px}
+#accDocStats{max-width:720px;margin:0 0 20px}
 #accDocStats .accst-sub{margin:0 0 12px}
 #accDocStats .accst-box{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;margin-top:12px}
 #accDocStats .accst-box h4{margin:0 0 10px;font-size:15px}
@@ -2115,8 +2115,9 @@ I18N_ROWS.push(
 ["không đếm chính xác được (Word: số trang là ước lượng)", "cannot be counted exactly (Word: the page count is an estimate)", "无法精确统计（Word：页数为估算值）", "無法精確計算（Word：頁數為估計值）"]
 );
 
-// Bổ sung: thống kê tài liệu đã tải lên ở trang Tài khoản + các câu còn thiếu bản dịch của trang này
+// Bổ sung: thống kê tài liệu đã tải lên (Trang chủ, chatbox) + các câu còn thiếu bản dịch của trang Tài khoản
 I18N_ROWS.push(
+  ["Phần Thống kê tài liệu đã tải lên nằm ở Trang chủ, ngay dưới số lượng Tài liệu và Thành viên. Phần này chỉ tính tài liệu do tài khoản của bạn tải lên, gồm: tổng số tài liệu, lượt xem, lượt tải và tổng dung lượng; tỉ lệ phần trăm theo trạng thái (Đã đăng, Chờ duyệt, Bị từ chối, Riêng tư); tỉ lệ theo loại tệp (PDF, Word, PowerPoint, Excel, Hình ảnh, Video / Âm thanh, Liên kết, Khác); và mức đóng góp của bạn so với toàn bộ thư viện (chỉ tính tài liệu đã đăng). Tổng các tỉ lệ trong mỗi nhóm luôn bằng 100%.", "The Uploaded document statistics section is on the Home page, right below the Documents and Members counts. It only counts documents uploaded by your own account and shows: total documents, views, downloads and total size; percentages by status (Posted, Pending approval, Rejected, Private); percentages by file type (PDF, Word, PowerPoint, Excel, Images, Video / Audio, Link, Other); and your contribution to the whole library (published documents only). The percentages in each group always add up to 100%.", "“已上传资料统计”位于首页，就在“资料”和“成员”数量的下方。它只统计您自己的账号上传的资料，包括：资料总数、浏览次数、下载次数和总大小；按状态（已发布、待审核、已拒绝、私人）的百分比；按文件类型（PDF、Word、PowerPoint、Excel、图片、视频 / 音频、链接、其他）的百分比；以及您对整个资料库的贡献（仅计已发布的资料）。每一组的百分比总和始终为 100%。", "「已上傳資料統計」位於首頁，就在「資料」和「成員」數量的下方。它只統計您自己的帳號上傳的資料，包括：資料總數、瀏覽次數、下載次數和總大小；依狀態（已發布、待審核、已拒絕、私人）的百分比；依檔案類型（PDF、Word、PowerPoint、Excel、圖片、影片 / 音訊、連結、其他）的百分比；以及您對整個資料庫的貢獻（僅計已發布的資料）。每一組的百分比總和始終為 100%。"],
   ["Thống kê tài liệu đã tải lên", "Uploaded document statistics", "已上传资料统计", "已上傳資料統計"],
   ["Chỉ tính tài liệu do tài khoản của bạn tải lên.", "Only documents uploaded by your account are counted.", "仅统计您的账号上传的资料。", "僅統計您的帳號上傳的資料。"],
   ["Tổng dung lượng", "Total size", "总大小", "總大小"],
@@ -4414,12 +4415,14 @@ async function renderHome(){
       <div class="stat"><b>${cnt.count ?? 0}</b>Tài liệu</div>
       <div class="stat"><b>${mem.count ?? 0}</b>Thành viên</div>
     </div>
+    <div id="accDocStats"></div>
     ${isThptAcc() ? '' : `<h3 class="sec">Chuyên mục</h3>
     <div class="grid">${cats.map(c => `<div class="card cat" data-cat="${c.id}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b></div>`).join('')}</div>`}
     <h3 class="sec">Tài liệu mới cập nhật</h3>${cardGrid(latest.data)}
     <h3 class="sec">Tài liệu được tải nhiều nhất</h3>${cardGrid(top.data)}<h3 class="sec">Video bài giảng nổi bật</h3><div id="hv"></div>${siteFooterHtml()}`;
   homeVideos();
   loadPubVisits();
+  loadAccDocStats();
 }
 
 // ---------- THẺ TÀI LIỆU ----------
@@ -4640,6 +4643,8 @@ const BOT_KB = [
     a: () => 'Vào "Nhạc thư giãn" để nghe nhạc. Bạn có thể thêm bài bằng link YouTube hoặc bấm "⬆ Tải file nhạc lên" để tải mp3, m4a, wav… từ máy (tối đa 50 MB mỗi bài, chọn được nhiều bài). Thời gian nghe nhạc được tính là thời gian thư giãn trong thống kê.', go: 'music' },
   { t: 'Thống kê học tập', k: ['thong ke','thoi gian hoc','bieu do','hoc bao lau','bao cao','phut','gio','ngay','don vi thoi gian'],
     a: () => 'Mục "Thống kê học tập" cho thấy thời gian bạn đọc tài liệu, xem video và nghe nhạc theo ngày, tuần, tháng. Thời gian tự đổi đơn vị cho dễ đọc: dưới 60 giây hiện giây, từ 60 giây hiện phút, từ 60 phút hiện giờ, từ 24 giờ hiện ngày. Thời gian được ghi khi bạn đóng tài liệu, tạm dừng video hoặc tắt nhạc (tối thiểu 5 giây).', go: 'stats' },
+  { t: 'Thống kê tài liệu đã tải lên', k: ['thong ke tai lieu','tai lieu da tai len','da tai len','tai lieu cua toi','tai lieu toi dang','ti le tai lieu','ty le tai lieu','phan tram tai lieu','ti le theo trang thai','ti le theo loai tep','ti le dang','dung luong tai lieu','dong gop thu vien','dong gop cho thu vien','tong so tai lieu'],
+    a: () => 'Phần Thống kê tài liệu đã tải lên nằm ở Trang chủ, ngay dưới số lượng Tài liệu và Thành viên. Phần này chỉ tính tài liệu do tài khoản của bạn tải lên, gồm: tổng số tài liệu, lượt xem, lượt tải và tổng dung lượng; tỉ lệ phần trăm theo trạng thái (Đã đăng, Chờ duyệt, Bị từ chối, Riêng tư); tỉ lệ theo loại tệp (PDF, Word, PowerPoint, Excel, Hình ảnh, Video / Âm thanh, Liên kết, Khác); và mức đóng góp của bạn so với toàn bộ thư viện (chỉ tính tài liệu đã đăng). Tổng các tỉ lệ trong mỗi nhóm luôn bằng 100%.', go: 'home' },
   { t: 'Lịch sử xem video', k: ['lich su','da xem','xem gan day','xem tiep','tiep tuc xem','lich su xem video'],
     a: () => 'Mục \"Lịch sử xem video\" liệt kê những video bạn đã xem gần đây, mở lại để xem tiếp từ vị trí đang dở.', go: 'history' },
   { t: 'Duyệt tài liệu', k: ['duyet','cho duyet','pending','phe duyet'],
@@ -7960,7 +7965,7 @@ $('#pinResetForm').onsubmit = async e => {
   if (authMode !== 'login') $('#toggleAuth').click();
 };
 
-// ---------- THỐNG KÊ TÀI LIỆU ĐÃ TẢI LÊN (trang Tài khoản) ----------
+// ---------- THỐNG KÊ TÀI LIỆU ĐÃ TẢI LÊN (hiện ở Trang chủ) ----------
 // Nhãn tiếng Việt được bộ dịch I18N tự đổi theo ngôn ngữ đang chọn (xem I18N_ROWS).
 const ACC_ST_STATUS = [['approved', 'Đã đăng', 'var(--ok)'], ['pending', 'Chờ duyệt', '#d97706'], ['rejected', 'Bị từ chối', 'var(--dn)'], ['private', 'Riêng tư', '#64748b']];
 function accFileGroup(d){
@@ -8000,7 +8005,7 @@ async function accFetchMyDocs(){
 function accBarRow(label, n, pct, color){
   return `<div class="accst-row"><span class="accst-lb">${esc(label)}</span>
     <div class="accst-bar"><i style="width:${pct}%;background:${color}"></i></div>
-    <span class="accst-n">${accNum(n)}</span><b class="accst-p">${accPctTxt(pct)}</b></div>`;
+    <span class="accst-n">${accNum(n)}</span><b class="accst-p">${n > 0 && pct < 0.1 ? '<' + accPctTxt(0.1) : accPctTxt(pct)}</b></div>`;
 }
 async function loadAccDocStats(){
   const box = $('#accDocStats');
@@ -8079,8 +8084,8 @@ async function renderAccount(){
           <label>Nhập lại mật khẩu mới<input id="accPass2" type="password" minlength="6" autocomplete="new-password" required></label>
           <div><button class="btn" type="submit">Đổi mật khẩu</button></div>
         </form>
-      </div><div id="accDocStats"></div>${siteFooterHtml()}`;
-    loadPubVisits(); loadAccDocStats();
+      </div>${siteFooterHtml()}`;
+    loadPubVisits();
     $('#fPass').onsubmit = async e => {
       e.preventDefault();
       const a = $('#accPass').value, b = $('#accPass2').value;
@@ -8116,8 +8121,8 @@ async function renderAccount(){
         <label>Nhập lại mật khẩu mới<input id="accPass2" type="password" minlength="6" required></label>
         <div><button class="btn" type="submit">Đổi mật khẩu</button></div>
       </form>
-    </div><div id="accDocStats"></div>${siteFooterHtml()}`;
-  loadPubVisits(); loadAccDocStats();
+    </div>${siteFooterHtml()}`;
+  loadPubVisits();
 
   if (me.self_locked) {
     $('#page').innerHTML = `<h2 style="margin-top:0">Tài khoản của tôi</h2>
@@ -8125,8 +8130,8 @@ async function renderAccount(){
         <p class="meta" style="margin:0">Email: ${esc(user?.email || '')}</p>
         <p class="meta" style="margin:0">Họ và tên: ${esc(p?.full_name || '')}</p>
         <p style="margin:12px 0 0">Tài khoản này do quản trị viên quản lý. Muốn đổi tên, email hoặc mật khẩu, hãy liên hệ quản trị viên.</p>
-      </div><div id="accDocStats"></div>${siteFooterHtml()}`;
-    loadPubVisits(); loadAccDocStats();
+      </div>${siteFooterHtml()}`;
+    loadPubVisits();
     return;
   }
   $('#fName').onsubmit = async e => {
