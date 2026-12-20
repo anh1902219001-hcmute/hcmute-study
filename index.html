@@ -1036,9 +1036,11 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
     <header>
       <button class="btn ghost menu-btn" id="menuBtn" type="button" title="Hiện thanh bên" aria-label="Hiện thanh bên">☰</button>
       <input class="search" id="globalSearch" aria-label="Tìm tài liệu" placeholder="Tìm tài liệu theo tên hoặc mô tả, bấm Enter">
+      <button class="btn ghost" id="sleepClock" type="button" data-no-i18n title="Giờ hiện tại"></button>
+      <button class="btn ghost" id="focusBtn" type="button" data-no-i18n title="Chế độ tập trung">🎯</button>
       <span id="hdrLang" data-no-i18n></span>
       <span id="notifWrap" class="notif-wrap"><button class="btn ghost" id="notifBtn" type="button" title="Thông báo" aria-label="Thông báo" aria-haspopup="true" aria-expanded="false">🔔<span id="notifBadge" class="notif-badge" style="display:none">0</span></button><div id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Thông báo" data-no-i18n></div></span>
-      <span class="pal-picker" id="palPicker"><button class="pal-dot" type="button" data-pal="youth" title="Xanh thanh niên" aria-label="Xanh thanh niên" style="background:linear-gradient(135deg,#CBE0F7 0 50%,#0284C7 50% 100%)"></button><button class="pal-dot" type="button" data-pal="berry" title="Hồng tím" aria-label="Hồng tím" style="background:linear-gradient(135deg,#F7CFE3 0 50%,#DB2777 50% 100%)"></button><button class="pal-dot" type="button" data-pal="titanium" title="Cam titan" aria-label="Cam titan" style="background:linear-gradient(135deg,#CDD4DF 0 50%,#EA580C 50% 100%)"></button><button class="pal-dot" type="button" data-pal="sage" title="Xanh lá dịu" aria-label="Xanh lá dịu" style="background:linear-gradient(135deg,#C2E7D3 0 50%,#059669 50% 100%)"></button><button class="pal-dot" type="button" data-pal="prism" title="Đa sắc" aria-label="Đa sắc" style="background:linear-gradient(135deg,#D8D3F8 0 50%,#6366F1 50% 100%)"></button></span>
+      <span class="pal-picker" id="palPicker"><button class="pal-dot" type="button" data-pal="youth" title="Xanh thanh niên" aria-label="Xanh thanh niên" style="background:linear-gradient(135deg,#0EA5E9 0%,#2563EB 50%,#14B8A6 100%)"></button><button class="pal-dot" type="button" data-pal="berry" title="Hồng tím" aria-label="Hồng tím" style="background:linear-gradient(135deg,#DB2777 0%,#9333EA 50%,#EA580C 100%)"></button><button class="pal-dot" type="button" data-pal="titanium" title="Cam titan" aria-label="Cam titan" style="background:linear-gradient(135deg,#EA580C 0%,#DC2626 50%,#1E293B 100%)"></button><button class="pal-dot" type="button" data-pal="sage" title="Xanh lá dịu" aria-label="Xanh lá dịu" style="background:linear-gradient(135deg,#059669 0%,#0D9488 50%,#0891B2 100%)"></button><button class="pal-dot" type="button" data-pal="prism" title="Đa sắc" aria-label="Đa sắc" style="background:linear-gradient(135deg,#6366F1 0%,#EC4899 50%,#0EA5E9 100%)"></button></span>
       <button class="btn ghost" id="themeBtn" type="button" title="Đổi giao diện">🌓</button>
       <span class="meta" id="who"></span>
       <button class="btn ghost" id="logoutBtn" type="button">Đăng xuất</button>
@@ -15355,5 +15357,875 @@ I18N_ROWS.push(
 ["Kiểm tra lại email và mật khẩu, hoặc bấm “Quên mật khẩu” để nhận mã 6 số qua email, hoặc liên hệ quản trị viên", "Check your email and password again, or click “Forgot password?” to receive a 6-digit code by email, or contact the administrator", "请重新检查邮箱和密码，或点击“忘记密码？”通过邮箱接收 6 位验证码，或联系管理员", "請重新檢查電子郵件和密碼，或點擊「忘記密碼？」透過信箱接收 6 位數驗證碼，或聯絡管理員"],
 ["Kiểm tra lại email và mật khẩu, hoặc bấm “Quên mật khẩu” để nhận mã 6 số qua email, hoặc liên hệ quản trị viên.", "Check your email and password again, or click “Forgot password?” to receive a 6-digit code by email, or contact the administrator.", "请重新检查邮箱和密码，或点击“忘记密码？”通过邮箱接收 6 位验证码，或联系管理员。", "請重新檢查電子郵件和密碼，或點擊「忘記密碼？」透過信箱接收 6 位數驗證碼，或聯絡管理員。"]);
 </script>
+<!-- ===== ĐỒNG HỒ HIỆN TẠI + NHẮC NHỞ GIẤC NGỦ (thêm mới) ===== -->
+<style id="sleepClockCss">
+#sleepClock{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:3px 12px;min-height:38px;flex:none;position:relative;font-variant-numeric:tabular-nums;cursor:pointer}
+#sleepClock .sc-t{font-weight:700;font-size:15px;letter-spacing:.02em;color:var(--tx)}
+#sleepClock .sc-d{font-size:10.5px;font-weight:500;color:var(--mu);white-space:nowrap}
+#sleepClock .sc-moon{position:absolute;top:-7px;right:-6px;font-size:13px;line-height:1;pointer-events:none}
+#sleepClock:not(.on) .sc-moon{display:none}
+#sleepPanel{position:fixed;z-index:60;width:min(420px,calc(100vw - 16px));overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.28);padding:14px 16px 16px;display:none;font-size:14px;line-height:1.5}
+#sleepPanel.open{display:block}
+#sleepPanel .sp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#sleepPanel .sp-h b{font-size:16px}
+#sleepPanel .sp-x{border:0;background:transparent;color:var(--mu);font-size:20px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+#sleepPanel .sp-x:hover{background:var(--sf)}
+#sleepPanel label.sp-sw{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:12px;cursor:pointer}
+#sleepPanel label.sp-sw input{width:20px;height:20px;min-width:20px;padding:0;accent-color:var(--p);box-shadow:none}
+#sleepPanel .sp-f{display:grid;gap:4px;margin-bottom:10px}
+#sleepPanel .sp-f>span{font-size:12.5px;color:var(--mu);font-weight:600}
+#sleepPanel .sp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sleepPanel select,#sleepPanel input[type=time]{width:100%;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+#sleepPanel .sp-res{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin:4px 0 10px}
+#sleepPanel .sp-res small{display:block;color:var(--mu);font-size:12.5px}
+#sleepPanel .sp-big{font-size:30px;font-weight:800;color:var(--p);letter-spacing:.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+#sleepPanel .sp-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#sleepPanel .sp-btns .btn{white-space:normal;font-size:13px}
+#sleepPanel h4{margin:14px 0 6px;font-size:14px}
+#sleepPanel ul{margin:0;padding-left:18px;font-size:13.5px}
+#sleepPanel li{margin-bottom:5px}
+#sleepPanel .sp-note{font-size:12px;color:var(--mu);margin-top:10px}
+#sleepPanel .sp-note a{color:var(--p)}
+#sleepCard{position:fixed;z-index:70;left:50%;top:72px;transform:translateX(-50%);width:min(440px,calc(100vw - 16px));background:var(--card);color:var(--tx);border:1px solid var(--ln);border-left:5px solid var(--p);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.32);padding:14px 16px;animation:scIn .25s ease}
+#sleepCard b.sc-title{display:block;font-size:16px;margin-bottom:4px}
+#sleepCard .sc-msg{margin:0 0 6px;line-height:1.5}
+#sleepCard .sc-tip{margin:0 0 10px;font-size:13px;color:var(--mu);line-height:1.5}
+#sleepCard .sc-btns{display:flex;gap:8px;flex-wrap:wrap}
+#sleepCard .sc-btns .btn{font-size:13px;white-space:normal}
+#sleepPanel .sp-bars{display:flex;gap:6px;align-items:flex-end;height:92px;margin:6px 0 4px}
+#sleepPanel .sp-bc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+#sleepPanel .sp-bv{width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--sf);min-height:3px}
+#sleepPanel .sp-bv.late{background:var(--dn)}
+#sleepPanel .sp-bn{font-size:10.5px;color:var(--tx);font-weight:700;line-height:1.2;min-height:13px}
+#sleepPanel .sp-bl{font-size:10.5px;color:var(--mu);line-height:1.3;white-space:nowrap}
+#sleepPanel .sp-stx{font-size:13px;margin:2px 0}
+#sleepPanel .sp-link{border:0;background:none;color:var(--mu);text-decoration:underline;cursor:pointer;font-size:12px;padding:2px 0}
+@keyframes scIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#sleepCard{animation:none}}
+@media(max-width:900px){#sleepClock .sc-d{display:none}}
+@media(max-width:700px){#sleepClock{padding:3px 8px}#sleepClock .sc-s{display:none}#sleepPanel .sp-g{grid-template-columns:1fr}}
+</style>
+<script id="sleepClockJs">
+(function(){
+'use strict';
+var btn = document.getElementById('sleepClock');
+if (!btn) return;
+
+// ---------- Cấu hình (khuyến nghị của National Sleep Foundation, Sleep Health 2015) ----------
+var KEY = 'sleepRem', FKEY = 'sleepRemFired';
+var LAT = 15;          // phút để đi vào giấc ngủ
+var WIND = 60;         // nhắc chuẩn bị trước giờ ngủ (phút)
+var LATE_STEP = 30;    // nhắc lại khi thức quá giờ (phút)
+var AGES = {
+  teen:   { min: 8, max: 10, def: 9 },    // 14–17 tuổi
+  young:  { min: 7, max: 9,  def: 8 },    // 18–25 tuổi
+  adult:  { min: 7, max: 9,  def: 8 },    // 26–64 tuổi
+  senior: { min: 7, max: 8,  def: 7.5 }   // 65+ tuổi
+};
+var DEF = { on: true, age: 'young', wake: '06:00', hours: 8, sync: true };
+
+function load(){
+  try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && AGES[o.age]) return Object.assign({}, DEF, o); } catch (_) {}
+  return Object.assign({}, DEF);
+}
+var cfg = load();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {} }
+function loadF(){ try { return JSON.parse(localStorage.getItem(FKEY) || '{}') || {}; } catch (_) { return {}; } }
+function saveF(o){ try { localStorage.setItem(FKEY, JSON.stringify(o)); } catch (_) {} }
+
+// ---------- Đa ngôn ngữ (theo ngôn ngữ đang chọn của trang) ----------
+function lgIdx(){
+  var l = 'vi'; try { l = I18N.lang || 'vi'; } catch (_) {}
+  return l === 'vi' ? 0 : l.indexOf('en') === 0 ? 1 : l === 'zh-CN' ? 2 : 3;
+}
+function loc(){ try { return I18N.loc(); } catch (_) { return 'vi-VN'; } }
+var T = {
+  btnTip: ['Giờ hiện tại · bấm để cài nhắc ngủ', 'Current time · click to set sleep reminders', '当前时间 · 点击设置睡眠提醒', '目前時間 · 點擊設定睡眠提醒'],
+  title: ['Nhắc nhở giấc ngủ', 'Sleep reminders', '睡眠提醒', '睡眠提醒'],
+  close: ['Đóng', 'Close', '关闭', '關閉'],
+  on: ['Bật nhắc ngủ', 'Turn on sleep reminders', '开启睡眠提醒', '開啟睡眠提醒'],
+  age: ['Độ tuổi', 'Age group', '年龄段', '年齡層'],
+  teen: ['14–17 tuổi (khuyến nghị 8–10 giờ)', '14–17 years (8–10 h recommended)', '14–17 岁（建议 8–10 小时）', '14–17 歲（建議 8–10 小時）'],
+  young: ['18–25 tuổi (khuyến nghị 7–9 giờ)', '18–25 years (7–9 h recommended)', '18–25 岁（建议 7–9 小时）', '18–25 歲（建議 7–9 小時）'],
+  adult: ['26–64 tuổi (khuyến nghị 7–9 giờ)', '26–64 years (7–9 h recommended)', '26–64 岁（建议 7–9 小时）', '26–64 歲（建議 7–9 小時）'],
+  senior: ['Từ 65 tuổi (khuyến nghị 7–8 giờ)', '65+ years (7–8 h recommended)', '65 岁以上（建议 7–8 小时）', '65 歲以上（建議 7–8 小時）'],
+  wake: ['Giờ thức dậy', 'Wake-up time', '起床时间', '起床時間'],
+  hours: ['Số giờ ngủ mục tiêu', 'Target sleep hours', '目标睡眠时长', '目標睡眠時數'],
+  hUnit: [' giờ', ' h', ' 小时', ' 小時'],
+  bedLbl: ['Giờ lên giường khuyến nghị', 'Recommended bedtime', '建议上床时间', '建議上床時間'],
+  bedSub: ['Ngủ {h} + khoảng 15 phút để vào giấc, thức dậy lúc {w}.', 'Sleep {h} + about 15 minutes to fall asleep, wake up at {w}.', '睡 {h} + 约 15 分钟入睡，{w} 起床。', '睡 {h} + 約 15 分鐘入睡，{w} 起床。'],
+  sched: ['Nhắc chuẩn bị lúc {a} (trước 60 phút) và nhắc đi ngủ lúc {b}.', 'Wind-down reminder at {a} (60 min before) and bedtime reminder at {b}.', '{a} 提醒准备（提前 60 分钟），{b} 提醒睡觉。', '{a} 提醒準備（提前 60 分鐘），{b} 提醒睡覺。'],
+  off: ['Nhắc nhở đang tắt.', 'Reminders are off.', '提醒已关闭。', '提醒已關閉。'],
+  notifOn: ['🔔 Bật thông báo của trình duyệt', '🔔 Enable browser notifications', '🔔 开启浏览器通知', '🔔 開啟瀏覽器通知'],
+  notifOk: ['✅ Đã bật thông báo trình duyệt', '✅ Browser notifications enabled', '✅ 已开启浏览器通知', '✅ 已開啟瀏覽器通知'],
+  notifNo: ['🚫 Trình duyệt đang chặn thông báo (bật lại trong cài đặt trang web)', '🚫 Notifications are blocked (re-enable them in site settings)', '🚫 浏览器已阻止通知（请在网站设置中重新开启）', '🚫 瀏覽器已封鎖通知（請在網站設定中重新開啟）'],
+  test: ['Xem thử nhắc nhở', 'Preview a reminder', '预览提醒', '預覽提醒'],
+  tipsTitle: ['Lời khuyên giấc ngủ khoa học', 'Science-based sleep tips', '科学睡眠建议', '科學睡眠建議'],
+  tips: [
+    ['Đi ngủ và thức dậy đúng giờ mỗi ngày, kể cả cuối tuần. Giờ thức dậy cố định đặc biệt quan trọng (CDC, Cleveland Clinic).',
+     'Keep the same bedtime and wake-up time every day, weekends included. A fixed wake-up time matters most (CDC, Cleveland Clinic).',
+     '每天固定入睡和起床时间，周末也一样；固定起床时间尤其重要（CDC、克利夫兰诊所）。',
+     '每天固定入睡和起床時間，週末也一樣；固定起床時間尤其重要（CDC、克里夫蘭診所）。'],
+    ['Ngủ đủ: 8–10 giờ ở tuổi 14–17, 7–9 giờ ở tuổi 18–64, 7–8 giờ từ 65 tuổi (National Sleep Foundation).',
+     'Get enough sleep: 8–10 h at ages 14–17, 7–9 h at ages 18–64, 7–8 h from age 65 (National Sleep Foundation).',
+     '睡够时间：14–17 岁 8–10 小时，18–64 岁 7–9 小时，65 岁以上 7–8 小时（美国国家睡眠基金会）。',
+     '睡足時間：14–17 歲 8–10 小時，18–64 歲 7–9 小時，65 歲以上 7–8 小時（美國國家睡眠基金會）。'],
+    ['Giảm ánh sáng và tắt màn hình trước giờ ngủ; CDC khuyên đưa TV, máy tính, điện thoại ra khỏi phòng ngủ.',
+     'Dim the lights and switch off screens before bed; the CDC advises keeping TVs, computers and phones out of the bedroom.',
+     '睡前调暗灯光、关闭屏幕；CDC 建议把电视、电脑和手机移出卧室。',
+     '睡前調暗燈光、關閉螢幕；CDC 建議把電視、電腦和手機移出臥室。'],
+    ['Tránh caffeine (nhất là từ buổi chiều), rượu bia và bữa ăn lớn gần giờ ngủ.',
+     'Avoid caffeine (especially from the afternoon), alcohol and large meals close to bedtime.',
+     '避免咖啡因（尤其是下午以后）、酒精，睡前不要吃大餐。',
+     '避免咖啡因（尤其是下午以後）、酒精，睡前不要吃大餐。'],
+    ['Giữ phòng ngủ yên tĩnh, tối và mát, khoảng 18–20 °C (Harvard Health).',
+     'Keep the bedroom quiet, dark and cool, around 18–20 °C (Harvard Health).',
+     '保持卧室安静、黑暗、凉爽，约 18–20 °C（哈佛健康）。',
+     '保持臥室安靜、黑暗、涼爽，約 18–20 °C（哈佛健康）。'],
+    ['Vận động ban ngày và nhận ít nhất 30 phút ánh sáng tự nhiên, tốt nhất vào buổi sáng (CDC).',
+     'Be active during the day and get at least 30 minutes of natural light, ideally in the morning (CDC).',
+     '白天多活动，并接受至少 30 分钟自然光，最好在早晨（CDC）。',
+     '白天多活動，並接受至少 30 分鐘自然光，最好在早晨（CDC）。'],
+    ['Không ngủ trưa quá dài. Nếu 20 phút vẫn chưa ngủ được, hãy rời giường làm việc nhẹ nhàng rồi quay lại khi buồn ngủ (Cleveland Clinic).',
+     'Keep naps short. If you are not asleep after about 20 minutes, get up, do something calm, and return when sleepy (Cleveland Clinic).',
+     '午睡不要太长。躺了约 20 分钟仍睡不着，就起床做点轻松的事，困了再回床（克利夫兰诊所）。',
+     '午睡不要太長。躺了約 20 分鐘仍睡不著，就起床做點輕鬆的事，睏了再回床（克里夫蘭診所）。']
+  ],
+  src: ['Nguồn', 'Sources', '来源', '來源'],
+  disc: ['Chỉ mang tính tham khảo chung. Nếu mất ngủ kéo dài hoặc buồn ngủ nhiều ban ngày, hãy hỏi bác sĩ.',
+         'General guidance only. If you have long-lasting insomnia or heavy daytime sleepiness, talk to a doctor.',
+         '仅供一般参考。如长期失眠或白天严重嗜睡，请咨询医生。',
+         '僅供一般參考。如長期失眠或白天嚴重嗜睡，請諮詢醫師。'],
+  scope: ['Nhắc nhở chỉ hiện khi trang web đang mở.', 'Reminders only appear while this page is open.', '提醒仅在本页面打开时显示。', '提醒僅在本頁面開啟時顯示。'],
+  windT: ['🌙 Sắp đến giờ ngủ', '🌙 Bedtime is approaching', '🌙 快到睡觉时间了', '🌙 快到睡覺時間了'],
+  windM: ['Còn khoảng {m} phút nữa là đến giờ lên giường ({b}). Hãy lưu công việc, giảm ánh sáng và tắt màn hình.',
+          'About {m} minutes until bedtime ({b}). Save your work, dim the lights and switch off screens.',
+          '距离上床时间（{b}）还有约 {m} 分钟。请保存工作、调暗灯光并关闭屏幕。',
+          '距離上床時間（{b}）還有約 {m} 分鐘。請儲存工作、調暗燈光並關閉螢幕。'],
+  bedT: ['😴 Đến giờ đi ngủ rồi', '😴 Time for bed', '😴 该睡觉了', '😴 該睡覺了'],
+  bedM: ['Bây giờ là {b}. Ngủ đủ {h} sẽ giúp bạn tỉnh táo lúc {w}.',
+         'It is {b}. Sleeping {h} will help you feel alert at {w}.',
+         '现在是 {b}。睡够 {h} 能让你在 {w} 保持清醒。',
+         '現在是 {b}。睡足 {h} 能讓你在 {w} 保持清醒。'],
+  lateT: ['⏰ Bạn vẫn đang thức', '⏰ You are still awake', '⏰ 你还没睡', '⏰ 你還沒睡'],
+  lateM: ['Đã quá giờ ngủ khoảng {m} phút. Thiếu ngủ ảnh hưởng đến sự tập trung và trí nhớ; hãy lưu bài và đi ngủ.',
+          'You are about {m} minutes past bedtime. Lack of sleep affects focus and memory; save your work and go to bed.',
+          '已超过睡觉时间约 {m} 分钟。睡眠不足会影响注意力和记忆力，请保存内容并去睡觉。',
+          '已超過睡覺時間約 {m} 分鐘。睡眠不足會影響注意力和記憶力，請儲存內容並去睡覺。'],
+  tipLbl: ['Mẹo', 'Tip', '提示', '提示'],
+  ok: ['Đã hiểu', 'Got it', '知道了', '知道了'],
+  snooze: ['Nhắc lại sau 10 phút', 'Remind me in 10 min', '10 分钟后再提醒', '10 分鐘後再提醒'],
+  skip: ['Bỏ qua đêm nay', 'Skip tonight', '今晚不再提醒', '今晚不再提醒'],
+  cards: [
+    ['Tắt hoặc cất điện thoại, máy tính ra khỏi giường.', 'Switch off or put away your phone and computer, away from the bed.', '关掉或收起手机和电脑，不要带上床。', '關掉或收起手機和電腦，不要帶上床。'],
+    ['Tránh cà phê, trà đặc, rượu bia và bữa ăn no trước khi ngủ.', 'Avoid coffee, strong tea, alcohol and heavy meals before sleeping.', '睡前避免咖啡、浓茶、酒精和吃得过饱。', '睡前避免咖啡、濃茶、酒精和吃得過飽。'],
+    ['Giữ phòng ngủ tối, yên tĩnh và mát (khoảng 18–20 °C).', 'Keep the bedroom dark, quiet and cool (around 18–20 °C).', '保持卧室黑暗、安静、凉爽（约 18–20 °C）。', '保持臥室黑暗、安靜、涼爽（約 18–20 °C）。'],
+    ['Làm điều nhẹ nhàng: đọc sách giấy, vươn vai hoặc tắm nước ấm.', 'Do something calming: read a paper book, stretch, or take a warm bath.', '做些放松的事：读纸质书、拉伸，或洗个热水澡。', '做些放鬆的事：讀紙本書、伸展，或洗個熱水澡。'],
+    ['Mai hãy thức dậy đúng giờ như hôm nay, kể cả cuối tuần, để đồng hồ sinh học ổn định.', 'Wake up at the same time tomorrow, weekends included, to keep your body clock steady.', '明天也在同一时间起床，周末也一样，让生物钟保持稳定。', '明天也在同一時間起床，週末也一樣，讓生理時鐘保持穩定。'],
+    ['Nếu nằm 20 phút chưa ngủ được, hãy dậy làm việc thư giãn rồi quay lại khi buồn ngủ.', 'If you are not asleep after 20 minutes, get up, relax with something calm, and return when sleepy.', '躺了 20 分钟还睡不着，就起来做点放松的事，困了再回床。', '躺了 20 分鐘還睡不著，就起來做點放鬆的事，睏了再回床。']
+  ]
+};
+function L(k){ return T[k][lgIdx()]; }
+function fill(s, o){ return s.replace(/\{(\w+)\}/g, function(m, k){ return o[k] != null ? o[k] : m; }); }
+
+// ---------- Tiện ích thời gian ----------
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function hm(min){ min = ((Math.round(min) % 1440) + 1440) % 1440; return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+function hStr(h){ var n = String(h); if (lgIdx() === 0) n = n.replace('.', ','); return n + L('hUnit'); }
+function plan(){
+  var p = String(cfg.wake).split(':'), wake = (+p[0]) * 60 + (+p[1]);
+  var bed = (((wake - Math.round(cfg.hours * 60) - LAT) % 1440) + 1440) % 1440;
+  return { wake: wake, bed: bed, hours: cfg.hours };
+}
+
+// ---------- Đồng hồ trên thanh trên cùng ----------
+var elHM, elS, elD, lastDate = '', lastLang = -1;
+function buildBtn(){
+  btn.innerHTML = '<span class="sc-t"><span class="sc-hm"></span><span class="sc-s"></span></span><span class="sc-d"></span><span class="sc-moon" aria-hidden="true">🌙</span>';
+  elHM = btn.querySelector('.sc-hm'); elS = btn.querySelector('.sc-s'); elD = btn.querySelector('.sc-d');
+}
+function updateClock(){
+  var d = new Date();
+  var hmS = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  if (elHM.textContent !== hmS) elHM.textContent = hmS;
+  elS.textContent = ':' + pad(d.getSeconds());
+  var key = d.toDateString() + '|' + lgIdx();
+  if (key !== lastDate) {
+    lastDate = key;
+    var ds = ''; try { ds = new Intl.DateTimeFormat(loc(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); } catch (_) { ds = d.toLocaleDateString(); }
+    elD.textContent = ds;
+  }
+  btn.classList.toggle('on', !!cfg.on);
+  if (lastLang !== lgIdx()) {
+    lastLang = lgIdx();
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) {}
+    btn.title = L('btnTip') + (tz ? ' (' + tz + ')' : '');
+    btn.setAttribute('aria-label', btn.title);
+    if (panel.classList.contains('open')) renderPanel();
+  }
+}
+
+// ---------- Bảng cài đặt ----------
+var panel = document.createElement('div');
+panel.id = 'sleepPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('data-no-i18n', ''); panel.tabIndex = -1;
+document.body.appendChild(panel);
+
+function ageOpts(){
+  return ['teen', 'young', 'adult', 'senior'].map(function(a){ return '<option value="' + a + '"' + (cfg.age === a ? ' selected' : '') + '>' + L(a) + '</option>'; }).join('');
+}
+function hourOpts(){
+  var a = AGES[cfg.age], out = '';
+  for (var h = a.min; h <= a.max + 1e-9; h += 0.5) out += '<option value="' + h + '"' + (Math.abs(cfg.hours - h) < 1e-9 ? ' selected' : '') + '>' + hStr(h) + '</option>';
+  return out;
+}
+function notifStatus(){
+  if (!('Notification' in window)) return '';
+  if (Notification.permission === 'granted') return '<span style="font-size:13px">' + L('notifOk') + '</span>';
+  if (Notification.permission === 'denied') return '<span style="font-size:13px">' + L('notifNo') + '</span>';
+  return '<button type="button" class="btn ghost sm" id="sp-notif">' + L('notifOn') + '</button>';
+}
+function resultHtml(){
+  var p = plan();
+  if (!cfg.on) return '<small>' + L('off') + '</small>';
+  return '<small>' + L('bedLbl') + '</small><div class="sp-big">' + hm(p.bed) + '</div>' +
+    '<small>' + fill(L('bedSub'), { h: hStr(cfg.hours), w: hm(p.wake) }) + '</small>' +
+    '<small>' + fill(L('sched'), { a: hm(p.bed - WIND), b: hm(p.bed) }) + '</small>';
+}
+function renderPanel(){
+  var i = lgIdx();
+  var tips = T.tips.map(function(t){ return '<li>' + t[i] + '</li>'; }).join('');
+  panel.setAttribute('aria-label', L('title'));
+  panel.innerHTML =
+    '<div class="sp-h"><b>🌙 ' + L('title') + '</b><button type="button" class="sp-x" id="sp-close" aria-label="' + L('close') + '">×</button></div>' +
+    '<label class="sp-sw"><input type="checkbox" id="sp-on"' + (cfg.on ? ' checked' : '') + '> ' + L('on') + '</label>' +
+    '<label class="sp-f"><span>' + L('age') + '</span><select id="sp-age">' + ageOpts() + '</select></label>' +
+    '<div class="sp-g"><label class="sp-f"><span>' + L('wake') + '</span><input type="time" id="sp-wake" value="' + cfg.wake + '"></label>' +
+    '<label class="sp-f"><span>' + L('hours') + '</span><select id="sp-hours">' + hourOpts() + '</select></label></div>' +
+    '<div class="sp-res" id="sp-res">' + resultHtml() + '</div>' +
+    '<div class="sp-btns"><span id="sp-nstat">' + notifStatus() + '</span><button type="button" class="btn ghost sm" id="sp-test">' + L('test') + '</button></div>' +
+    '<h4>' + L('statsT') + '</h4><div id="sp-stats">' + statsHtml() + '</div>' + syncHtml() + adminHtml() +
+    '<h4>' + L('tipsTitle') + '</h4><ul>' + tips + '</ul>' +
+    '<div class="sp-note">' + L('scope') + '<br>' + L('disc') + '<br>' + L('src') + ': ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/29073412/" target="_blank" rel="noopener">National Sleep Foundation</a> · ' +
+    '<a href="https://www.cdc.gov/sleep/about_sleep/sleep_hygiene.html" target="_blank" rel="noopener">CDC</a> · ' +
+    '<a href="https://www.health.harvard.edu/sleep/sleep-hygiene-simple-practices-for-better-rest" target="_blank" rel="noopener">Harvard Health</a> · ' +
+    '<a href="https://health.clevelandclinic.org/sleep-hygiene" target="_blank" rel="noopener">Cleveland Clinic</a></div>';
+}
+function refreshResult(){ var r = document.getElementById('sp-res'); if (r) r.innerHTML = resultHtml(); btn.classList.toggle('on', !!cfg.on); }
+function place(){
+  var r = btn.getBoundingClientRect(), w = Math.min(420, window.innerWidth - 16);
+  panel.style.width = w + 'px';
+  panel.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + 'px';
+  var top = Math.max(8, r.bottom + 8);
+  panel.style.top = top + 'px';
+  panel.style.maxHeight = Math.max(240, window.innerHeight - top - 12) + 'px';
+}
+function openPanel(){ renderPanel(); place(); panel.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); panel.focus(); }
+function closePanel(){ panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+btn.addEventListener('click', function(){ panel.classList.contains('open') ? closePanel() : openPanel(); });
+document.addEventListener('mousedown', function(e){ if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) closePanel(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && panel.classList.contains('open')) { closePanel(); btn.focus(); } });
+window.addEventListener('resize', function(){ if (panel.classList.contains('open')) place(); });
+
+panel.addEventListener('click', function(e){
+  var t = e.target;
+  if (t.id === 'sp-close') { closePanel(); btn.focus(); }
+  else if (t.id === 'sp-statsreset') { resetStats(); }
+  else if (t.classList.contains('sp-adm')) { loadAdmin(+t.dataset.d); }
+  else if (t.id === 'sp-test') { showCard('wind', Date.now() + WIND * 60000, Date.now(), true); }
+  else if (t.id === 'sp-notif') {
+    try { Notification.requestPermission().then(function(){ var s = document.getElementById('sp-nstat'); if (s) s.innerHTML = notifStatus(); }); } catch (_) {}
+  }
+});
+panel.addEventListener('change', function(e){
+  var t = e.target;
+  if (t.id === 'sp-on') { cfg.on = t.checked; }
+  else if (t.id === 'sp-age') { cfg.age = t.value; cfg.hours = AGES[cfg.age].def; document.getElementById('sp-hours').innerHTML = hourOpts(); }
+  else if (t.id === 'sp-wake') { if (/^\d\d:\d\d$/.test(t.value)) cfg.wake = t.value; else return; }
+  else if (t.id === 'sp-hours') { cfg.hours = parseFloat(t.value); }
+  else if (t.id === 'sp-sync') { cfg.sync = t.checked; save(); initSync = false; updateSyncStatus(); return; }
+  else return;
+  save(); refreshResult();
+});
+
+// ---------- Thẻ nhắc nhở ----------
+var card = null, snoozeTimer = null, curB = 0;
+function closeCard(){ if (card) { card.remove(); card = null; } }
+function stageFor(B, now){
+  if (now < B) return 'wind';
+  return now < B + LATE_STEP * 60000 ? 'bed' : 'late';
+}
+function showCard(stage, B, now, isTest){
+  var p = plan(), i = lgIdx(), n = new Date(now), idx = Math.floor(now / 86400000) % T.cards.length;
+  var vars = { b: hm(p.bed), w: hm(p.wake), h: hStr(cfg.hours), m: stage === 'wind' ? Math.max(1, Math.round((B - now) / 60000)) : Math.max(1, Math.round((now - B) / 60000)) };
+  var title = L(stage + 'T'), msg = fill(L(stage + 'M'), vars), tip = T.cards[idx][i];
+  closeCard();
+  card = document.createElement('div');
+  card.id = 'sleepCard'; card.setAttribute('role', 'alertdialog'); card.setAttribute('aria-live', 'assertive'); card.setAttribute('data-no-i18n', '');
+  card.innerHTML = '<b class="sc-title"></b><p class="sc-msg"></p><p class="sc-tip"></p><div class="sc-btns"></div>';
+  card.querySelector('.sc-title').textContent = title;
+  card.querySelector('.sc-msg').textContent = msg;
+  card.querySelector('.sc-tip').textContent = '💡 ' + L('tipLbl') + ': ' + tip;
+  var box = card.querySelector('.sc-btns');
+  function mk(label, cls, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' sm'; b.textContent = label; b.onclick = fn; box.appendChild(b); return b; }
+  var okBtn = mk(L('ok'), '', closeCard);
+  if (!isTest) {
+    mk(L('snooze'), 'ghost', function(){
+      closeCard(); clearTimeout(snoozeTimer);
+      snoozeTimer = setTimeout(function(){
+        var t = Date.now(), E = B + (plan().hours * 60 + LAT) * 60000;
+        if (t < E) showCard(stageFor(B, t), B, t, false);
+      }, 10 * 60000);
+    });
+    mk(L('skip'), 'ghost', function(){ closeCard(); clearTimeout(snoozeTimer); var f = loadF(); f[B + '|skip'] = 1; saveF(f); });
+  }
+  document.body.appendChild(card);
+  try { okBtn.focus({ preventScroll: true }); } catch (_) {}
+  {
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title.replace(/^\S+\s/, ''), { body: msg + '\n' + tip, tag: 'sleep-reminder' });
+      }
+    } catch (_) {}
+  }
+}
+
+// ---------- Kiểm tra mốc nhắc mỗi giây ----------
+function loggedIn(){ try { return !!me; } catch (_) { return false; } }
+function check(){
+  if (!cfg.on || !loggedIn() || window.__focusOn) return;
+  var now = Date.now(), p = plan(), f = loadF(), dirty = false;
+  for (var off = -1; off <= 1; off++) {
+    var d = new Date(); d.setDate(d.getDate() + off); d.setHours(Math.floor(p.bed / 60), p.bed % 60, 0, 0);
+    var B = d.getTime(), W = B - WIND * 60000, E = B + (p.hours * 60 + LAT) * 60000;
+    if (now < W || now >= E || f[B + '|skip']) continue;
+    var key, stage = stageFor(B, now);
+    if (stage === 'wind') key = B + '|w';
+    else if (stage === 'bed') key = B + '|b';
+    else key = B + '|n' + Math.floor((now - B) / (LATE_STEP * 60000));
+    if (f[key]) break;
+    f[key] = 1; dirty = true; curB = B;
+    showCard(stage, B, now, false);
+    break;
+  }
+  // dọn các mốc cũ hơn 3 ngày
+  Object.keys(f).forEach(function(k){ if (parseInt(k, 10) < now - 3 * 86400000) { delete f[k]; dirty = true; } });
+  if (dirty) saveF(f);
+}
+
+
+// ---------- Thống kê thức khuya (dùng web sau giờ lên giường) ----------
+Object.assign(T, {
+  statsT: ['Thống kê ngủ trễ', 'Late-night statistics', '熬夜统计', '熬夜統計'],
+  stSum: ['7 ngày gần nhất: dùng web quá giờ ngủ {n} đêm, trung bình {a} phút sau giờ lên giường; tổng {t} phút.',
+          'Last 7 days: used the site past bedtime on {n} night(s), averaging {a} min after bedtime; {t} min in total.',
+          '最近 7 天：有 {n} 晚在上床时间后仍使用网站，平均超过 {a} 分钟；共 {t} 分钟。',
+          '最近 7 天：有 {n} 晚在上床時間後仍使用網站，平均超過 {a} 分鐘；共 {t} 分鐘。'],
+  stNone: ['Chưa ghi nhận đêm nào dùng web quá giờ ngủ trong 7 ngày qua. Tuyệt vời!', 'No night of using the site past bedtime in the last 7 days. Great!', '最近 7 天没有在上床时间后使用网站的记录，很棒！', '最近 7 天沒有在上床時間後使用網站的紀錄，很棒！'],
+  stLast: ['Muộn nhất: {t} ngày {d}, quá giờ ngủ {m} phút.', 'Latest: {t} on {d}, {m} min past bedtime.', '最晚：{d} {t}，超过睡觉时间 {m} 分钟。', '最晚：{d} {t}，超過睡覺時間 {m} 分鐘。'],
+  stStreak: ['Chuỗi đêm đúng giờ: {n} đêm', 'On-time night streak: {n}', '连续按时睡觉：{n} 晚', '連續準時睡覺：{n} 晚'],
+  stTip: ['{d}: dùng web đến {t} (+{m} phút)', '{d}: on the site until {t} (+{m} min)', '{d}：使用网站到 {t}（+{m} 分钟）', '{d}：使用網站到 {t}（+{m} 分鐘）'],
+  stNo: ['{d}: không dùng web sau giờ ngủ', '{d}: no use after bedtime', '{d}：上床后未使用网站', '{d}：上床後未使用網站'],
+  stNote: ['Chỉ tính khi trang đang mở và hiển thị sau giờ lên giường; cột trống nghĩa là không dùng web sau giờ ngủ. Số phút là khoảng quá giờ ngủ tại lần dùng cuối. Dữ liệu chỉ lưu trên trình duyệt này.',
+           'Counted only while this page is open and visible after bedtime; an empty bar means no use after bedtime. Minutes show how far past bedtime your last use was. Data stays in this browser only.',
+           '仅统计上床时间后本页面打开且可见的时间；空柱表示上床后未使用网站。分钟数为最后一次使用时超过睡觉时间的长度。数据只保存在此浏览器中。',
+           '僅統計上床時間後本頁面開啟且可見的時間；空柱表示上床後未使用網站。分鐘數為最後一次使用時超過睡覺時間的長度。資料只儲存在此瀏覽器中。'],
+  stReset: ['Xóa thống kê', 'Clear statistics', '清除统计', '清除統計']
+});
+function dk(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+var logCache = null, lastLogSave = 0, logDirty = false, lastTrack = 0;
+function loadLog(){
+  if (!logCache) {
+    try { logCache = JSON.parse(localStorage.getItem('sleepLog') || 'null'); } catch (_) {}
+    if (!logCache || !logCache.nights) logCache = { nights: {}, first: dk(new Date()) };
+  }
+  return logCache;
+}
+function saveLog(){
+  if (!logCache) return;
+  var ks = Object.keys(logCache.nights).sort();
+  while (ks.length > 90) delete logCache.nights[ks.shift()];
+  try { localStorage.setItem('sleepLog', JSON.stringify(logCache)); } catch (_) {}
+  logDirty = false; lastLogSave = Date.now();
+}
+function track(){
+  var now = Date.now(), dt = lastTrack ? Math.min(5, (now - lastTrack) / 1000) : 0; lastTrack = now;
+  if (!cfg.on || !loggedIn() || document.hidden) return;
+  var p = plan();
+  for (var off = -1; off <= 0; off++) {
+    var d = new Date(); d.setDate(d.getDate() + off); d.setHours(Math.floor(p.bed / 60), p.bed % 60, 0, 0);
+    var B = d.getTime(), E = B + (p.hours * 60 + LAT) * 60000;
+    if (now >= B && now < E) {
+      var lg = loadLog(), k = dk(d), e = lg.nights[k] || (lg.nights[k] = { b: hm(p.bed), s: 0, l: 0, t: 0 });
+      e.s += dt; e.t = now; e.l = Math.max(e.l, Math.round((now - B) / 60000)); logDirty = true; pending[k] = 1; break;
+    }
+  }
+  if (logDirty && now - lastLogSave > 10000) saveLog();
+}
+function tm(ts){ var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function dm(d){ return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); }
+function statsHtml(){
+  var lg = loadLog(), now = new Date(), rows = [], k;
+  for (k = 6; k >= 0; k--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k), e = nightOf(dk(d)); rows.push({ d: d, e: (e && e.s >= 120) ? e : null }); }
+  var late = rows.filter(function(r){ return r.e; });
+  var max = Math.max.apply(null, [60].concat(late.map(function(r){ return r.e.l; })));
+  var wd; try { wd = new Intl.DateTimeFormat(loc(), { weekday: 'short' }); } catch (_) { wd = { format: function(d){ return d.getDay(); } }; }
+  var bars = rows.map(function(r){
+    var tip = r.e ? fill(L('stTip'), { d: dm(r.d), t: tm(r.e.t), m: r.e.l }) : fill(L('stNo'), { d: dm(r.d) });
+    var hh = r.e ? Math.max(8, Math.round(r.e.l / max * 100)) : 0;
+    return '<div class="sp-bc" title="' + tip + '"><span class="sp-bn">' + (r.e ? r.e.l : '') + '</span><div class="sp-bv' + (r.e ? ' late' : '') + '" style="height:' + (r.e ? 'calc(' + hh + '% - 26px)' : '3px') + '"></div><span class="sp-bl">' + wd.format(r.d) + '<br>' + dm(r.d) + '</span></div>';
+  }).join('');
+  var out = '<div class="sp-bars">' + bars + '</div>';
+  if (!late.length) out += '<div class="sp-stx">' + L('stNone') + '</div>';
+  else {
+    var tot = 0, sum = 0, worst = late[0];
+    late.forEach(function(r){ tot += r.e.s / 60; sum += r.e.l; if (r.e.l > worst.e.l) worst = r; });
+    out += '<div class="sp-stx">' + fill(L('stSum'), { n: late.length, a: Math.round(sum / late.length), t: Math.round(tot) }) + '</div>' +
+           '<div class="sp-stx">' + fill(L('stLast'), { t: tm(worst.e.t), d: dm(worst.d), m: worst.e.l }) + '</div>';
+  }
+  var streak = 0;
+  for (k = 1; k <= 60; k++) {
+    var dd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k), key = dk(dd);
+    if (key < firstKey()) break;
+    var ee = nightOf(key); if (ee && ee.s >= 120) break; streak++;
+  }
+  if (streak > 0) out += '<div class="sp-stx">🔥 ' + fill(L('stStreak'), { n: streak }) + '</div>';
+  out += '<div class="sp-note" style="margin-top:6px">' + L('stNote') + '</div><button type="button" class="sp-link" id="sp-statsreset">' + L('stReset') + '</button>';
+  return out;
+}
+function refreshStats(){ var s = document.getElementById('sp-stats'); if (s) s.innerHTML = statsHtml(); }
+var lastStatRefresh = 0;
+function statsTick(){
+  if (panel.classList.contains('open') && Date.now() - lastStatRefresh > 5000) { lastStatRefresh = Date.now(); refreshStats(); }
+}
+window.addEventListener('pagehide', function(){ if (logDirty) saveLog(); });
+document.addEventListener('visibilitychange', function(){ if (document.hidden && logDirty) saveLog(); });
+
+// ---------- Đồng bộ thống kê lên Supabase (nhiều thiết bị + tổng hợp cho quản trị viên) ----------
+Object.assign(T, {
+  syncOn: ['Đồng bộ thống kê lên tài khoản', 'Sync statistics to my account', '将统计同步到我的账号', '將統計同步到我的帳號'],
+  syncOk: ['☁️ Đã đồng bộ lúc {t}.', '☁️ Synced at {t}.', '☁️ 已于 {t} 同步。', '☁️ 已於 {t} 同步。'],
+  syncWait: ['☁️ Đang chờ đồng bộ…', '☁️ Waiting to sync…', '☁️ 等待同步…', '☁️ 等待同步…'],
+  syncOff: ['Đã tắt đồng bộ: thống kê chỉ lưu trên trình duyệt này.', 'Sync is off: statistics stay in this browser only.', '同步已关闭：统计仅保存在此浏览器。', '同步已關閉：統計僅儲存在此瀏覽器。'],
+  syncMissing: ['Máy chủ chưa có bảng thống kê. Quản trị viên cần chạy file sleep_stats.sql trong Supabase SQL Editor.', 'The statistics table is missing on the server. An administrator must run sleep_stats.sql in the Supabase SQL Editor.', '服务器尚无统计表。管理员需要在 Supabase SQL Editor 中运行 sleep_stats.sql。', '伺服器尚無統計表。管理員需要在 Supabase SQL Editor 中執行 sleep_stats.sql。'],
+  syncErr: ['⚠️ Chưa đồng bộ được, sẽ thử lại sau.', '⚠️ Could not sync yet, will retry.', '⚠️ 暂时无法同步，稍后重试。', '⚠️ 暫時無法同步，稍後重試。'],
+  syncPriv: ['Chỉ bạn xem được số liệu chi tiết của mình. Quản trị viên chỉ thấy số liệu tổng hợp, không thấy tên người dùng.', 'Only you can see your detailed data. Administrators only see combined totals, never user names.', '只有你能看到自己的详细数据。管理员只能看到汇总数据，看不到用户姓名。', '只有你能看到自己的詳細資料。管理員只能看到彙總資料，看不到使用者姓名。'],
+  admT: ['Tổng hợp toàn trang (quản trị viên)', 'Site-wide summary (administrators)', '全站汇总（管理员）', '全站彙總（管理員）'],
+  admBtn: ['{d} ngày', '{d} days', '{d} 天', '{d} 天'],
+  admLoad: ['Đang tải…', 'Loading…', '加载中…', '載入中…'],
+  admUsers: ['Người dùng dùng web sau giờ ngủ: {a}/{b} ({p}%).', 'Users on the site after bedtime: {a}/{b} ({p}%).', '上床后仍使用网站的用户：{a}/{b}（{p}%）。', '上床後仍使用網站的使用者：{a}/{b}（{p}%）。'],
+  admNights: ['Số đêm thức trễ: {n}. Trung bình quá giờ ngủ {x} phút (muộn nhất {m} phút); dùng web khoảng {y} phút mỗi đêm trễ.', 'Late nights: {n}. Average {x} min past bedtime (latest {m} min); about {y} min on the site per late night.', '熬夜晚数：{n}。平均超过睡觉时间 {x} 分钟（最晚 {m} 分钟）；每个熬夜晚上约使用 {y} 分钟。', '熬夜晚數：{n}。平均超過睡覺時間 {x} 分鐘（最晚 {m} 分鐘）；每個熬夜晚上約使用 {y} 分鐘。'],
+  admPeak: ['Giờ dùng web muộn nhất tập trung quanh {h}h (giờ Việt Nam).', 'Latest use clusters around {h}:00 (Vietnam time).', '最晚使用时间集中在 {h} 点左右（越南时间）。', '最晚使用時間集中在 {h} 點左右（越南時間）。'],
+  admDay: ['{d}: {u} người · TB {x} phút', '{d}: {u} users · avg {x} min', '{d}：{u} 人 · 平均 {x} 分钟', '{d}：{u} 人 · 平均 {x} 分鐘'],
+  admNone: ['Chưa có dữ liệu trong khoảng này.', 'No data in this period yet.', '该时间段暂无数据。', '該時間段暫無資料。'],
+  admNote: ['Chỉ gồm người dùng đang bật đồng bộ và đã dùng web sau giờ ngủ; không hiển thị tên hay email.', 'Includes only users who have sync on and used the site after bedtime; no names or emails shown.', '仅包含已开启同步且在上床后使用过网站的用户；不显示姓名或邮箱。', '僅包含已開啟同步且在上床後使用過網站的使用者；不顯示姓名或電子郵件。']
+});
+var remote = {}, pending = {}, devId = getDev(), syncSt = { state: 'idle', at: 0 }, lastPush = 0, lastPull = 0, noTable = false, pulling = false, initSync = false;
+function getDev(){
+  try { var v = localStorage.getItem('sleepDevice'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('sleepDevice', v); } return v; }
+  catch (_) { return 'dev' + Math.random().toString(36).slice(2, 8); }
+}
+function nightOf(key){
+  var a = loadLog().nights[key], r = remote[key];
+  if (!a && !r) return null;
+  return { b: (a && a.b) || (r && r.b) || '', s: (a ? a.s : 0) + (r ? r.s : 0), l: Math.max(a ? a.l : 0, r ? r.l : 0), t: Math.max(a ? a.t : 0, r ? r.t : 0) };
+}
+function firstKey(){ var f = loadLog().first; Object.keys(remote).forEach(function(k){ if (k < f) f = k; }); return f; }
+function canSync(){ return !!cfg.sync && loggedIn() && !noTable && typeof sb !== 'undefined'; }
+function isMissing(err){ return /42P01|PGRST205|PGRST202|sleep_stats|schema cache|does not exist/i.test(((err && err.message) || '') + ' ' + ((err && err.code) || '')); }
+function syncFail(err){
+  if (isMissing(err)) { noTable = true; syncSt = { state: 'missing', at: 0 }; }
+  else syncSt = { state: 'err', at: 0 };
+  updateSyncStatus();
+}
+async function push(all){
+  if (!canSync()) return;
+  if (logDirty) saveLog();
+  var lg = loadLog(), keys = all ? Object.keys(lg.nights).sort().slice(-30) : Object.keys(pending);
+  var rows = keys.map(function(k){
+    var e = lg.nights[k]; if (!e || !(e.s >= 1)) return null;
+    return { user_id: me.id, night: k, device: devId, bed_time: e.b || null, active_sec: Math.min(86400, Math.round(e.s)), late_min: Math.min(1440, Math.max(0, e.l)), last_active: e.t ? new Date(e.t).toISOString() : null, updated_at: new Date().toISOString() };
+  }).filter(Boolean);
+  if (!rows.length) return;
+  var sent = Object.keys(pending); pending = {};
+  try {
+    var r = await sb.from('sleep_stats').upsert(rows, { onConflict: 'user_id,night,device' });
+    if (r.error) throw r.error;
+    syncSt = { state: 'ok', at: Date.now() }; updateSyncStatus();
+  } catch (err) { sent.forEach(function(k){ pending[k] = 1; }); syncFail(err); }
+}
+async function pull(){
+  if (!canSync() || pulling) return;
+  pulling = true;
+  try {
+    var since = dk(new Date(Date.now() - 35 * 86400000));
+    var r = await sb.from('sleep_stats').select('night,device,bed_time,active_sec,late_min,last_active').eq('user_id', me.id).gte('night', since).limit(2000);
+    if (r.error) throw r.error;
+    var m = {};
+    (r.data || []).forEach(function(x){
+      if (x.device === devId) return;               // dữ liệu của máy này đã có sẵn trong bộ nhớ cục bộ
+      var o = m[x.night] || (m[x.night] = { b: x.bed_time || '', s: 0, l: 0, t: 0 });
+      o.s += x.active_sec || 0; o.l = Math.max(o.l, x.late_min || 0); o.t = Math.max(o.t, x.last_active ? Date.parse(x.last_active) : 0);
+    });
+    remote = m; lastPull = Date.now(); syncSt = { state: 'ok', at: Date.now() };
+  } catch (err) { syncFail(err); }
+  pulling = false; refreshStats(); updateSyncStatus();
+}
+function syncText(){
+  if (!cfg.sync) return L('syncOff');
+  if (syncSt.state === 'missing') return L('syncMissing');
+  if (syncSt.state === 'err') return L('syncErr');
+  if (syncSt.state === 'ok') return fill(L('syncOk'), { t: tm(syncSt.at) });
+  return L('syncWait');
+}
+function syncHtml(){
+  return '<label class="sp-sw" style="font-weight:500;margin:8px 0 2px"><input type="checkbox" id="sp-sync"' + (cfg.sync ? ' checked' : '') + '> ☁️ ' + L('syncOn') + '</label>' +
+    '<div class="sp-stx" id="sp-syncst">' + syncText() + '</div><div class="sp-note" style="margin-top:2px">' + L('syncPriv') + '</div>';
+}
+function updateSyncStatus(){ var s = document.getElementById('sp-syncst'); if (s) s.textContent = syncText(); }
+function syncTick(){
+  if (!canSync()) return;
+  var now = Date.now();
+  if (!initSync) { initSync = true; lastPush = now; lastPull = now; push(true).then(pull); return; }
+  if (Object.keys(pending).length && now - lastPush > 60000) { lastPush = now; push(false); }
+  var every = panel.classList.contains('open') ? 60000 : 300000;
+  if (now - lastPull > every) { lastPull = now; pull(); }
+}
+function resetStats(){
+  logCache = { nights: {}, first: dk(new Date()) }; saveLog(); pending = {}; remote = {};
+  if (canSync()) { try { Promise.resolve(sb.from('sleep_stats').delete().eq('user_id', me.id)).then(function(r){ if (r && r.error) syncFail(r.error); }); } catch (_) {} }
+  refreshStats();
+}
+function adminHtml(){
+  var ad = false; try { ad = !!isAdmin(); } catch (_) {}
+  if (!ad) return '';
+  return '<h4>👑 ' + L('admT') + '</h4><div class="sp-btns">' +
+    [7, 14, 30].map(function(d){ return '<button type="button" class="btn ghost sm sp-adm" data-d="' + d + '">' + fill(L('admBtn'), { d: d }) + '</button>'; }).join('') +
+    '</div><div id="sp-adm"></div><div class="sp-note" style="margin-top:2px">' + L('admNote') + '</div>';
+}
+async function loadAdmin(days){
+  var box = document.getElementById('sp-adm'); if (!box) return;
+  box.innerHTML = '<div class="sp-stx">' + L('admLoad') + '</div>';
+  try {
+    var r = await sb.rpc('sleep_admin_summary', { p_days: days });
+    if (r.error) throw r.error;
+    var d = r.data || {}, out = '';
+    if (!d.nights_late) out = '<div class="sp-stx">' + L('admNone') + '</div>';
+    else {
+      var pct = d.users_total ? Math.round(d.users_late / d.users_total * 100) : 0, hrs = d.hours || {}, peak = null, pv = 0;
+      Object.keys(hrs).forEach(function(k){ if (hrs[k] > pv) { pv = hrs[k]; peak = k; } });
+      var daily = d.daily || [], mx = Math.max.apply(null, [1].concat(daily.map(function(x){ return x.users; })));
+      out = '<div class="sp-stx">' + fill(L('admUsers'), { a: d.users_late, b: d.users_total, p: pct }) + '</div>' +
+        '<div class="sp-stx">' + fill(L('admNights'), { n: d.nights_late, x: d.avg_late_min, m: d.max_late_min, y: d.avg_active_min }) + '</div>' +
+        (peak != null ? '<div class="sp-stx">' + fill(L('admPeak'), { h: peak }) + '</div>' : '') +
+        daily.map(function(x){
+          var dt = new Date(x.night + 'T00:00:00');
+          return '<div class="sp-stx" style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:' + Math.max(6, Math.round(x.users / mx * 90)) + 'px;height:10px;border-radius:5px;background:var(--dn)"></div><span>' + fill(L('admDay'), { d: dm(dt), u: x.users, x: x.avg_late }) + '</span></div>';
+        }).join('');
+    }
+    box.innerHTML = out;
+  } catch (err) { box.innerHTML = '<div class="sp-stx">' + (isMissing(err) ? L('syncMissing') : L('syncErr')) + '</div>'; }
+}
+
+buildBtn();
+function tick(){ updateClock(); track(); check(); statsTick(); syncTick(); }
+tick();
+setInterval(tick, 1000);
+})();
+</script>
+
+<style id="palBlendCss">
+html[data-pal="youth"]{--p3:#14B8A6;--pg:linear-gradient(120deg,#0EA5E9,#2563EB,#14B8A6)}
+html[data-pal="berry"]{--p3:#EA580C;--pg:linear-gradient(120deg,#DB2777,#9333EA,#EA580C)}
+html[data-pal="titanium"]{--p3:#1E293B;--pg:linear-gradient(120deg,#EA580C,#DC2626,#1E293B)}
+html[data-pal="sage"]{--p3:#0891B2;--pg:linear-gradient(120deg,#059669,#0D9488,#0891B2)}
+html[data-pal="prism"]{--p3:#0EA5E9;--pg:linear-gradient(120deg,#6366F1,#EC4899,#0EA5E9)}
+html[data-pal] .banner{background:var(--pg)}
+html[data-pal] .btn:not(.ghost):not(.dn):not(:disabled){background-image:var(--pg)}
+html[data-pal] .btn:not(.ghost):not(.dn):hover:not(:disabled){background-image:var(--pg);filter:brightness(1.08)}
+html[data-pal] header{border-bottom:3px solid transparent;border-image:var(--pg) 1}
+.pal-dot{background-origin:border-box}
+</style>
+<!-- ===== CHẾ ĐỘ TẬP TRUNG (thêm mới) ===== -->
+<style id="focusModeCss">
+#focusBtn{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;padding:3px 12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#focusBtn.on{background:var(--pg,var(--p));color:#fff;border-color:transparent;font-weight:700}
+#focusProg{position:fixed;left:0;top:0;height:3px;width:0;background:var(--pg,var(--p));z-index:80;display:none;transition:width 1s linear}
+body.focus-on #focusProg{display:block}
+/* Ẩn mọi thứ gây xao nhãng khi đang tập trung */
+body.focus-on #toasts,body.focus-on #notifWrap,body.focus-on #notifPanel,body.focus-on #fbBtn,body.focus-on #botBtn,
+body.focus-on #botBox,body.focus-on #fbBox,body.focus-on #palPicker,body.focus-on #hdrLang,body.focus-on #who,
+body.focus-on #logoutBtn,body.focus-on #menuBtn,body.focus-on aside,body.focus-on #sideBack,body.focus-on #sleepCard,
+body.focus-on #sleepPanel,body.focus-on #sleepClock{display:none!important}
+body.focus-on .app{grid-template-columns:minmax(0,1fr)!important}
+#focusPanel{position:fixed;z-index:60;width:min(400px,calc(100vw - 16px));overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.28);padding:14px 16px 16px;display:none;font-size:14px;line-height:1.5}
+#focusPanel.open{display:block}
+body.focus-on #focusPanel{z-index:85}
+#focusPanel .fp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#focusPanel .fp-h b{font-size:16px}
+#focusPanel .fp-x{border:0;background:transparent;color:var(--mu);font-size:20px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+#focusPanel .fp-x:hover{background:var(--sf)}
+#focusPanel .fp-l{font-size:12.5px;color:var(--mu);font-weight:600;margin:4px 0}
+#focusPanel .fp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#focusPanel .fp-chip{border:1px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:600}
+#focusPanel .fp-chip.on{background:var(--pg,var(--p));color:#fff;border-color:transparent}
+#focusPanel input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+#focusPanel label.fp-ck{display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer}
+#focusPanel label.fp-ck input{width:20px;height:20px;min-width:20px;padding:0;accent-color:var(--p);box-shadow:none}
+#focusPanel .fp-go{width:100%;font-size:15px;padding:10px 14px;margin:4px 0 8px}
+#focusPanel .fp-big{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--p);line-height:1.2;margin:6px 0}
+#focusPanel .fp-c{text-align:center;color:var(--mu)}
+#focusPanel h4{margin:12px 0 4px;font-size:14px}
+#focusPanel ul{margin:0;padding-left:18px;font-size:13px}
+#focusPanel li{margin-bottom:4px}
+#focusPanel .fp-note{font-size:12px;color:var(--mu);margin-top:8px}
+#focusPanel .fp-today{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:13px;margin-top:6px}
+#focusDone{position:fixed;z-index:90;left:50%;top:72px;transform:translateX(-50%);width:min(440px,calc(100vw - 16px));background:var(--card);color:var(--tx);border:1px solid var(--ln);border-left:5px solid var(--ok);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.32);padding:14px 16px}
+#focusDone b{display:block;font-size:16px;margin-bottom:4px}
+#focusDone p{margin:0 0 10px;line-height:1.5}
+#focusDone .fd-b{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){#focusBtn .fb-t{display:none}#focusBtn.on .fb-t{display:inline}}
+@media(max-width:700px){#focusBtn{padding:3px 9px}}
+</style>
+<script id="focusModeJs">
+(function(){
+'use strict';
+var fbtn = document.getElementById('focusBtn');
+if (!fbtn) return;
+var SKEY = 'focusState', TKEY = 'focusStats', PKEY = 'focusPref';
+
+// Chặn thông báo trình duyệt do trang tạo ra trong lúc tập trung
+try {
+  if (window.Notification && !window.Notification.__focusWrapped) {
+    var N = window.Notification;
+    var P = new Proxy(N, {
+      construct: function(t, a, nt){ if (window.__focusOn) return { close: function(){}, addEventListener: function(){} }; return Reflect.construct(t, a, nt); },
+      get: function(t, k){ if (k === '__focusWrapped') return true; var v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v; }
+    });
+    window.Notification = P;
+  }
+} catch (_) {}
+
+function lgIdx(){ var l = 'vi'; try { l = I18N.lang || 'vi'; } catch (_) {} return l === 'vi' ? 0 : l.indexOf('en') === 0 ? 1 : l === 'zh-CN' ? 2 : 3; }
+var T = {
+  title: ['Chế độ tập trung', 'Focus mode', '专注模式', '專注模式'],
+  btn: ['Tập trung', 'Focus', '专注', '專注'],
+  btnTip: ['Cài thời gian tập trung, chặn thông báo và xao nhãng', 'Set a focus timer that blocks notifications and distractions', '设置专注时间，屏蔽通知和干扰', '設定專注時間，封鎖通知與干擾'],
+  close: ['Đóng', 'Close', '关闭', '關閉'],
+  dur: ['Thời gian tập trung', 'Focus duration', '专注时长', '專注時長'],
+  min: [' phút', ' min', ' 分钟', ' 分鐘'],
+  custom: ['Tùy chỉnh (1–240 phút)', 'Custom (1–240 minutes)', '自定义（1–240 分钟）', '自訂（1–240 分鐘）'],
+  full: ['Mở toàn màn hình', 'Go full screen', '全屏显示', '全螢幕顯示'],
+  start: ['🎯 Bắt đầu tập trung', '🎯 Start focusing', '🎯 开始专注', '🎯 開始專注'],
+  blocksT: ['Khi đang tập trung, trang sẽ:', 'While you focus, this page will:', '专注期间，本页面将：', '專注期間，本頁面將：'],
+  blocks: [
+    ['Ẩn mọi thông báo: chuông, thông báo của trang, thông báo trình duyệt và nhắc nhở (kể cả nhắc ngủ, lịch học).', 'Hide every notification: the bell, site messages, browser notifications and reminders (sleep and class reminders included).', '隐藏所有通知：铃铛、站内消息、浏览器通知和提醒（包括睡眠与课程提醒）。', '隱藏所有通知：鈴鐺、站內訊息、瀏覽器通知和提醒（包括睡眠與課程提醒）。'],
+    ['Ẩn thanh bên, nút góp ý, trợ lý, chọn màu và đổi ngôn ngữ.', 'Hide the sidebar, feedback and assistant buttons, and the colour and language pickers.', '隐藏侧边栏、反馈和助手按钮、配色与语言选择。', '隱藏側邊欄、回饋和助理按鈕、配色與語言選擇。'],
+    ['Đếm số lần bạn rời tab và hiện thời gian còn lại trên tiêu đề tab.', 'Count how often you leave the tab and show the time left in the tab title.', '统计你离开标签页的次数，并在标签标题显示剩余时间。', '統計你離開標籤頁的次數，並在標籤標題顯示剩餘時間。']
+  ],
+  scope: ['Chỉ chặn được bên trong trang web này. Để tắt thông báo của ứng dụng khác, hãy bật chế độ "Không làm phiền" hoặc "Tập trung" của điện thoại/máy tính. Thông báo bị chặn trong lúc tập trung sẽ không hiện lại.',
+          'This only works inside this website. To silence other apps, turn on Do Not Disturb / Focus on your phone or computer. Notifications blocked during focus will not reappear.',
+          '仅在本网站内有效。要屏蔽其他应用，请开启手机或电脑的“勿扰/专注”模式。专注期间被屏蔽的通知不会再显示。',
+          '僅在本網站內有效。要封鎖其他應用程式，請開啟手機或電腦的「勿擾／專注」模式。專注期間被封鎖的通知不會再顯示。'],
+  today: ['Hôm nay: {m} phút · {n} phiên', 'Today: {m} min · {n} sessions', '今天：{m} 分钟 · {n} 次', '今天：{m} 分鐘 · {n} 次'],
+  running: ['Đang tập trung', 'Focusing', '专注中', '專注中'],
+  left: ['Còn lại', 'Time left', '剩余时间', '剩餘時間'],
+  leaves: ['Số lần rời tab: {n}', 'Times you left the tab: {n}', '离开标签页次数：{n}', '離開標籤頁次數：{n}'],
+  end: ['Kết thúc sớm', 'End early', '提前结束', '提前結束'],
+  endC: ['Bấm lần nữa để kết thúc', 'Click again to end', '再点一次以结束', '再點一次以結束'],
+  doneT: ['🎉 Hoàn thành {m} phút tập trung', '🎉 {m} minutes of focus done', '🎉 完成 {m} 分钟专注', '🎉 完成 {m} 分鐘專注'],
+  doneM: ['Bạn rời tab {n} lần. Hãy nghỉ khoảng 5 phút: đứng dậy, uống nước, nhìn ra xa.', 'You left the tab {n} times. Take a ~5-minute break: stand up, drink water, look into the distance.', '你离开标签页 {n} 次。休息约 5 分钟：站起来、喝点水、看看远处。', '你離開標籤頁 {n} 次。休息約 5 分鐘：站起來、喝點水、看看遠處。'],
+  earlyT: ['⏹ Đã kết thúc sớm', '⏹ Ended early', '⏹ 已提前结束', '⏹ 已提前結束'],
+  earlyM: ['Bạn đã tập trung {m} phút và rời tab {n} lần.', 'You focused for {m} minutes and left the tab {n} times.', '你专注了 {m} 分钟，离开标签页 {n} 次。', '你專注了 {m} 分鐘，離開標籤頁 {n} 次。'],
+  again: ['Tập trung thêm {m} phút', 'Focus another {m} min', '再专注 {m} 分钟', '再專注 {m} 分鐘'],
+  ok: ['Đóng', 'Close', '关闭', '關閉'],
+  over: ['Hết giờ tập trung', 'Focus time is over', '专注时间结束', '專注時間結束']
+};
+function L(k){ return T[k][lgIdx()]; }
+function fill(s, o){ return s.replace(/\{(\w+)\}/g, function(m, k){ return o[k] != null ? o[k] : m; }); }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function mmss(ms){ var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600); s -= h * 3600; var m = Math.floor(s / 60); return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60); }
+
+// ---------- Lưu trữ ----------
+function jget(k, d){ try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } }
+function jset(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+var st = jget(SKEY, null);                         // {end,total,leaves}
+var pref = Object.assign({ min: 25, full: false }, jget(PKEY, {}));
+function todayStats(){ var s = jget(TKEY, {}), d = new Date().toDateString(); return s.d === d ? s : { d: d, m: 0, n: 0 }; }
+function addStats(min, done){ var s = todayStats(); s.m += min; if (done) s.n += 1; jset(TKEY, s); }
+
+// ---------- Bật / tắt chế độ ----------
+var origTitle = document.title, lastTitle = '';
+var prog = document.createElement('div'); prog.id = 'focusProg'; prog.setAttribute('data-no-i18n', ''); document.body.appendChild(prog);
+function applyOn(){
+  if (!document.body.classList.contains('focus-on')) origTitle = document.title;
+  document.body.classList.add('focus-on'); window.__focusOn = true;
+  var t = document.getElementById('toasts'); if (t) t.innerHTML = '';
+  var np = document.getElementById('notifPanel'); if (np) np.classList.add('hidden');
+  var sc = document.getElementById('sleepCard'); if (sc) sc.remove();
+}
+function applyOff(){
+  document.body.classList.remove('focus-on'); window.__focusOn = false;
+  document.title = origTitle; lastTitle = ''; prog.style.width = '0';
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (_) {}
+}
+function start(min, full){
+  min = Math.min(240, Math.max(1, Math.round(min) || 25));
+  st = { end: Date.now() + min * 60000, total: min, leaves: 0 };
+  jset(SKEY, st); pref.min = min; pref.full = !!full; jset(PKEY, pref);
+  closeDone(); closePanel(); applyOn();
+  if (full) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (_) {} }
+  tick();
+}
+function chime(){
+  try { var C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.2, c.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.2);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1.25); } catch (_) {}
+}
+function finish(completed){
+  if (!st) return;
+  var s = st, now = Date.now(), began = s.end - s.total * 60000;
+  var done = completed ? s.total : Math.max(0, Math.floor((now - began) / 60000));
+  st = null; try { localStorage.removeItem(SKEY); } catch (_) {}
+  applyOff(); closePanel();
+  if (done > 0) addStats(done, completed);
+  showDone(completed, done, s.leaves || 0, s.total);
+  if (completed) {
+    chime();
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(L('over'), { body: fill(L('doneT'), { m: done }).replace(/^\S+\s/, ''), tag: 'focus-end' }); } catch (_) {}
+  }
+  updateBtn();
+}
+
+// ---------- Thẻ kết quả ----------
+var done = null;
+function closeDone(){ if (done) { done.remove(); done = null; } }
+function showDone(completed, m, n, total){
+  closeDone();
+  done = document.createElement('div'); done.id = 'focusDone'; done.setAttribute('role', 'alertdialog'); done.setAttribute('data-no-i18n', '');
+  var vars = { m: m, n: n };
+  done.innerHTML = '<b></b><p></p><div class="fd-b"></div>';
+  done.querySelector('b').textContent = fill(L(completed ? 'doneT' : 'earlyT'), vars);
+  done.querySelector('p').textContent = fill(L(completed ? 'doneM' : 'earlyM'), vars);
+  var box = done.querySelector('.fd-b');
+  function mk(t, cls, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ' + cls; b.textContent = t; b.onclick = fn; box.appendChild(b); }
+  mk(fill(L('again'), { m: total }), '', function(){ start(total, pref.full); });
+  mk(L('ok'), 'ghost', closeDone);
+  document.body.appendChild(done);
+}
+
+// ---------- Bảng điều khiển ----------
+var panel = document.createElement('div');
+panel.id = 'focusPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('data-no-i18n', ''); panel.tabIndex = -1;
+document.body.appendChild(panel);
+var endArmed = false, endTimer = null, panelMode = '';
+function renderPanel(){
+  var i = lgIdx();
+  panel.setAttribute('aria-label', L('title'));
+  var head = '<div class="fp-h"><b>🎯 ' + L('title') + '</b><button type="button" class="fp-x" id="fp-close" aria-label="' + L('close') + '">×</button></div>';
+  if (st) {
+    panelMode = 'run';
+    panel.innerHTML = head + '<div class="fp-c">' + L('running') + ' · ' + L('left') + '</div><div class="fp-big" id="fp-left">--:--</div>' +
+      '<div class="fp-c" id="fp-leaves"></div>' +
+      '<button type="button" class="btn ghost fp-go" id="fp-end">' + L('end') + '</button>' +
+      '<div class="fp-note">' + L('scope') + '</div>';
+    updatePanel(); return;
+  }
+  panelMode = 'idle';
+  var chips = [15, 25, 45, 60, 90].map(function(m){ return '<button type="button" class="fp-chip' + (pref.min === m ? ' on' : '') + '" data-m="' + m + '">' + m + L('min') + '</button>'; }).join('');
+  var s = todayStats();
+  panel.innerHTML = head + '<div class="fp-l">' + L('dur') + '</div><div class="fp-chips">' + chips + '</div>' +
+    '<label class="fp-l" for="fp-custom">' + L('custom') + '</label><input type="number" id="fp-custom" min="1" max="240" step="1" value="' + pref.min + '">' +
+    '<label class="fp-ck"><input type="checkbox" id="fp-full"' + (pref.full ? ' checked' : '') + '> ' + L('full') + '</label>' +
+    '<button type="button" class="btn fp-go" id="fp-start">' + L('start') + '</button>' +
+    '<div class="fp-today">' + fill(L('today'), { m: s.m, n: s.n }) + '</div>' +
+    '<h4>' + L('blocksT') + '</h4><ul>' + T.blocks.map(function(b){ return '<li>' + b[i] + '</li>'; }).join('') + '</ul>' +
+    '<div class="fp-note">' + L('scope') + '</div>';
+}
+function updatePanel(){
+  if (panelMode !== 'run' || !st) return;
+  var a = document.getElementById('fp-left'), b = document.getElementById('fp-leaves');
+  if (a) a.textContent = mmss(st.end - Date.now());
+  if (b) b.textContent = fill(L('leaves'), { n: st.leaves || 0 });
+}
+function place(){
+  var r = fbtn.getBoundingClientRect(), w = Math.min(400, window.innerWidth - 16);
+  panel.style.width = w + 'px';
+  panel.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + 'px';
+  var top = Math.max(8, r.bottom + 8);
+  panel.style.top = top + 'px'; panel.style.maxHeight = Math.max(240, window.innerHeight - top - 12) + 'px';
+}
+function openPanel(){ renderPanel(); place(); panel.classList.add('open'); fbtn.setAttribute('aria-expanded', 'true'); panel.focus(); }
+function closePanel(){ panel.classList.remove('open'); fbtn.setAttribute('aria-expanded', 'false'); endArmed = false; }
+fbtn.setAttribute('aria-haspopup', 'dialog'); fbtn.setAttribute('aria-expanded', 'false');
+fbtn.addEventListener('click', function(){ panel.classList.contains('open') ? closePanel() : openPanel(); });
+document.addEventListener('mousedown', function(e){ if (panel.classList.contains('open') && !panel.contains(e.target) && !fbtn.contains(e.target)) closePanel(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && panel.classList.contains('open')) { closePanel(); fbtn.focus(); } });
+window.addEventListener('resize', function(){ if (panel.classList.contains('open')) place(); });
+panel.addEventListener('click', function(e){
+  var t = e.target;
+  if (t.id === 'fp-close') { closePanel(); fbtn.focus(); }
+  else if (t.classList.contains('fp-chip')) {
+    pref.min = +t.dataset.m; document.getElementById('fp-custom').value = pref.min;
+    panel.querySelectorAll('.fp-chip').forEach(function(c){ c.classList.toggle('on', c === t); });
+  }
+  else if (t.id === 'fp-start') {
+    var v = parseInt(document.getElementById('fp-custom').value, 10);
+    start(Number.isFinite(v) ? v : pref.min, document.getElementById('fp-full').checked);
+  }
+  else if (t.id === 'fp-end') {
+    if (!endArmed) { endArmed = true; t.textContent = L('endC'); clearTimeout(endTimer); endTimer = setTimeout(function(){ endArmed = false; if (t.isConnected) t.textContent = L('end'); }, 4000); }
+    else { clearTimeout(endTimer); endArmed = false; finish(false); }
+  }
+});
+panel.addEventListener('input', function(e){
+  if (e.target.id === 'fp-custom') {
+    var v = parseInt(e.target.value, 10); if (Number.isFinite(v)) pref.min = Math.min(240, Math.max(1, v));
+    panel.querySelectorAll('.fp-chip').forEach(function(c){ c.classList.toggle('on', +c.dataset.m === pref.min); });
+  }
+});
+
+// ---------- Nút trên thanh trên cùng ----------
+var lastLang = -1, lastOn = null;
+function updateBtn(){
+  var on = !!st;
+  if (lastLang !== lgIdx() || lastOn !== on) {
+    lastLang = lgIdx(); lastOn = on;
+    fbtn.classList.toggle('on', on);
+    fbtn.title = L('btnTip'); fbtn.setAttribute('aria-label', L('btnTip'));
+    if (!on) fbtn.innerHTML = '<span aria-hidden="true">🎯</span><span class="fb-t">' + L('btn') + '</span>';
+    if (panel.classList.contains('open')) renderPanel();
+  }
+  if (on) fbtn.innerHTML = '<span aria-hidden="true">🎯</span><span class="fb-t">' + mmss(st.end - Date.now()) + '</span>';
+}
+
+// ---------- Nhịp mỗi giây ----------
+function tick(){
+  if (st) {
+    var left = st.end - Date.now();
+    if (left <= 0) { finish(true); return; }
+    applyOn();
+    prog.style.width = Math.min(100, (1 - left / (st.total * 60000)) * 100) + '%';
+    var t = '🎯 ' + mmss(left) + ' · ' + origTitle; if (t !== lastTitle) { document.title = t; lastTitle = t; }
+    updatePanel();
+  }
+  updateBtn();
+}
+document.addEventListener('visibilitychange', function(){
+  if (st && document.hidden) { st.leaves = (st.leaves || 0) + 1; jset(SKEY, st); }
+});
+
+// Khôi phục phiên đang chạy khi tải lại trang
+if (st && st.end && st.total) {
+  if (st.end <= Date.now()) { var s0 = st; st = s0; setTimeout(function(){ finish(true); }, 500); }
+  else applyOn();
+} else { st = null; }
+tick();
+setInterval(tick, 1000);
+})();
+</script>
+
 </body>
 </html>
