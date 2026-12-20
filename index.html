@@ -923,6 +923,24 @@ html[data-pal] .nav a:active,html[data-pal] .btn.ghost:hover:not(:disabled){back
 html[data-pal] .card:hover{border-color:var(--p)}
 html[data-pal] .tbl tr:hover td{background:var(--sf)}
 </style>
+<style id="accStatCss">
+/* Thống kê tài liệu đã tải lên (trang Tài khoản) */
+#accDocStats{max-width:720px;margin-top:26px}
+#accDocStats .accst-sub{margin:0 0 12px}
+#accDocStats .accst-box{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;margin-top:12px}
+#accDocStats .accst-box h4{margin:0 0 10px;font-size:15px}
+.accst-row{display:grid;grid-template-columns:minmax(84px,128px) 1fr 38px 58px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.accst-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accst-bar{height:10px;border-radius:99px;background:var(--sf);overflow:hidden}
+.accst-bar>i{display:block;height:100%;border-radius:99px;min-width:0;transition:width .4s}
+.accst-n{text-align:right;color:var(--mu)}
+.accst-p{text-align:right}
+.accst-share{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.accst-share .big{font-size:30px;font-weight:700;color:var(--p);line-height:1}
+.accst-share .meta{flex:1 1 220px;margin:0}
+@media(max-width:520px){.accst-row{grid-template-columns:minmax(70px,96px) 1fr 30px 52px;gap:8px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.accst-bar>i{transition:none}}
+</style>
 </head>
 <body>
 <div id="offline">Mất kết nối mạng. Một số chức năng có thể không hoạt động.</div>
@@ -2095,6 +2113,26 @@ I18N_ROWS.push(
 ["Link học online", "Online class link", "线上课程链接", "線上課程連結"],
 ["chưa rõ", "unknown", "不详", "不詳"],
 ["không đếm chính xác được (Word: số trang là ước lượng)", "cannot be counted exactly (Word: the page count is an estimate)", "无法精确统计（Word：页数为估算值）", "無法精確計算（Word：頁數為估計值）"]
+);
+
+// Bổ sung: thống kê tài liệu đã tải lên ở trang Tài khoản + các câu còn thiếu bản dịch của trang này
+I18N_ROWS.push(
+  ["Thống kê tài liệu đã tải lên", "Uploaded document statistics", "已上传资料统计", "已上傳資料統計"],
+  ["Chỉ tính tài liệu do tài khoản của bạn tải lên.", "Only documents uploaded by your account are counted.", "仅统计您的账号上传的资料。", "僅統計您的帳號上傳的資料。"],
+  ["Tổng dung lượng", "Total size", "总大小", "總大小"],
+  ["Tỉ lệ theo trạng thái", "Share by status", "按状态占比", "依狀態占比"],
+  ["Tỉ lệ theo loại tệp", "Share by file type", "按文件类型占比", "依檔案類型占比"],
+  ["Đóng góp cho thư viện", "Contribution to the library", "对资料库的贡献", "對資料庫的貢獻"],
+  ["Tài liệu đã đăng của bạn chiếm tỉ lệ này trong toàn bộ thư viện", "Your published documents make up this share of the whole library", "您已发布的资料占整个资料库的比例", "您已發布的資料占整個資料庫的比例"],
+  ["Bạn chưa tải lên tài liệu nào.", "You haven't uploaded any documents yet.", "您还没有上传任何资料。", "您尚未上傳任何資料。"],
+  ["Không tải được thống kê tài liệu.", "Could not load document statistics.", "无法加载资料统计。", "無法載入資料統計。"],
+  ["Hình ảnh", "Images", "图片", "圖片"],
+  ["Video / Âm thanh", "Video / Audio", "视频 / 音频", "影片 / 音訊"],
+  ["Bạn đang đặt lại mật khẩu. Hãy nhập mật khẩu mới bên dưới.", "You are resetting your password. Enter a new password below.", "您正在重置密码，请在下方输入新密码。", "您正在重設密碼，請在下方輸入新密碼。"],
+  ["Tài khoản học sinh THPT chỉ được xem thông tin. Muốn đổi họ tên hoặc email, hãy liên hệ quản trị viên.", "High school student accounts are view-only. To change your name or email, contact an administrator.", "高中学生账号仅可查看信息。如需修改姓名或邮箱，请联系管理员。", "高中學生帳號僅可檢視資訊。如需修改姓名或電子郵件，請聯絡管理員。"],
+  ["Email hiện tại:", "Current email:", "当前邮箱：", "目前電子郵件："],
+  ["Sau khi đổi, bạn phải bấm link xác nhận gửi đến email mới.", "After changing it, you must click the confirmation link sent to the new email.", "更改后，您必须点击发送到新邮箱的确认链接。", "變更後，您必須點擊寄到新電子郵件的確認連結。"],
+  ["Họ và tên:", "Full name:", "姓名：", "姓名："]
 );
 
 const I18N = (() => {
@@ -7922,6 +7960,104 @@ $('#pinResetForm').onsubmit = async e => {
   if (authMode !== 'login') $('#toggleAuth').click();
 };
 
+// ---------- THỐNG KÊ TÀI LIỆU ĐÃ TẢI LÊN (trang Tài khoản) ----------
+// Nhãn tiếng Việt được bộ dịch I18N tự đổi theo ngôn ngữ đang chọn (xem I18N_ROWS).
+const ACC_ST_STATUS = [['approved', 'Đã đăng', 'var(--ok)'], ['pending', 'Chờ duyệt', '#d97706'], ['rejected', 'Bị từ chối', 'var(--dn)'], ['private', 'Riêng tư', '#64748b']];
+function accFileGroup(d){
+  const t = String(d.doc_type || '').trim().toLowerCase().replace(/^\./, '');
+  if (t === 'link') return 'Liên kết';
+  if (t === 'pdf') return 'PDF';
+  if (['doc', 'docx'].includes(t)) return 'Word';
+  if (['ppt', 'pptx'].includes(t)) return 'PowerPoint';
+  if (['xls', 'xlsx', 'csv'].includes(t)) return 'Excel';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(t)) return 'Hình ảnh';
+  if (['mp4', 'webm', 'mov', 'm4v', 'ogv', 'mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac', 'opus', 'video', 'audio'].includes(t)) return 'Video / Âm thanh';
+  return 'Khác';
+}
+// Chia phần trăm theo phương pháp phần dư lớn nhất (độ chính xác 0,1%) để tổng luôn đúng 100%
+function accPcts(counts){
+  const tot = counts.reduce((a, b) => a + b, 0);
+  if (!tot) return counts.map(() => 0);
+  const raw = counts.map(c => c / tot * 1000), fl = raw.map(Math.floor);
+  const rest = 1000 - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).slice(0, rest).forEach(([, i]) => fl[i]++);
+  return fl.map(v => v / 10);
+}
+const accPctTxt = v => v.toLocaleString(I18N.loc(), { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
+const accNum = v => Number(v || 0).toLocaleString(I18N.loc());
+async function accFetchMyDocs(){
+  const rows = [], step = 1000;
+  for (let from = 0; from < 20000; from += step) {
+    const { data, error } = await sb.from('documents')
+      .select('id,doc_type,file_size,view_count,download_count,status')
+      .eq('uploader_id', me.id).order('created_at', { ascending: false }).order('id').range(from, from + step - 1);
+    if (error) return { error };
+    rows.push(...(data || []));
+    if (!data || data.length < step) break;
+  }
+  return { rows };
+}
+function accBarRow(label, n, pct, color){
+  return `<div class="accst-row"><span class="accst-lb">${esc(label)}</span>
+    <div class="accst-bar"><i style="width:${pct}%;background:${color}"></i></div>
+    <span class="accst-n">${accNum(n)}</span><b class="accst-p">${accPctTxt(pct)}</b></div>`;
+}
+async function loadAccDocStats(){
+  const box = $('#accDocStats');
+  if (!box || !me) return;
+  const head = '<h3 class="sec" style="margin:0 0 6px">Thống kê tài liệu đã tải lên</h3>';
+  box.innerHTML = head + '<p class="meta">Đang tải…</p>';
+  const [mine, all] = await Promise.all([
+    accFetchMyDocs(),
+    sb.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'approved')
+  ]);
+  if (!box.isConnected) return;   // người dùng đã chuyển trang trong lúc đang tải
+  if (mine.error) { box.innerHTML = head + '<p class="meta">Không tải được thống kê tài liệu.</p>'; return; }
+  const rows = mine.rows;
+  if (!rows.length) { box.innerHTML = head + '<p class="meta">Bạn chưa tải lên tài liệu nào.</p>'; return; }
+
+  const total = rows.length;
+  const views = rows.reduce((a, r) => a + (r.view_count || 0), 0);
+  const downs = rows.reduce((a, r) => a + (r.download_count || 0), 0);
+  const bytes = rows.reduce((a, r) => a + (String(r.doc_type).toLowerCase() === 'link' ? 0 : (r.file_size || 0)), 0);
+
+  // Theo trạng thái
+  const stCount = ACC_ST_STATUS.map(([k]) => rows.filter(r => r.status === k).length);
+  const known = new Set(ACC_ST_STATUS.map(x => x[0]));
+  const stOther = rows.filter(r => !known.has(r.status)).length;
+  const stItems = ACC_ST_STATUS.map(([, l, c], i) => ({ l, c, n: stCount[i] }));
+  if (stOther) stItems.push({ l: 'Khác', c: '#94a3b8', n: stOther });
+  const stPct = accPcts(stItems.map(x => x.n));
+
+  // Theo loại tệp
+  const g = new Map();
+  rows.forEach(r => { const k = accFileGroup(r); g.set(k, (g.get(k) || 0) + 1); });
+  const tItems = [...g].map(([l, n]) => ({ l, n })).sort((a, b) => (a.l === 'Khác') - (b.l === 'Khác') || b.n - a.n);
+  const tPct = accPcts(tItems.map(x => x.n));
+
+  // Tỉ lệ đóng góp so với toàn thư viện (chỉ tính tài liệu đã đăng)
+  const myOk = stCount[0], libOk = all.count || 0;
+  const share = libOk ? Math.min(100, myOk / libOk * 100) : 0;
+  const shareTxt = share > 0 && share < 0.1 ? '<' + accPctTxt(0.1) : accPctTxt(Math.round(share * 10) / 10);
+
+  box.innerHTML = `${head}
+    <p class="meta accst-sub">Chỉ tính tài liệu do tài khoản của bạn tải lên.</p>
+    <div class="stats">
+      <div class="stat"><b>${accNum(total)}</b>Tổng số tài liệu</div>
+      <div class="stat"><b>${accNum(views)}</b>Lượt xem</div>
+      <div class="stat"><b>${accNum(downs)}</b>Lượt tải</div>
+      <div class="stat"><b>${esc(fmtSize(bytes))}</b>Tổng dung lượng</div>
+    </div>
+    <div class="accst-box"><h4>Tỉ lệ theo trạng thái</h4>
+      ${stItems.map((x, i) => accBarRow(x.l, x.n, stPct[i], x.c)).join('')}</div>
+    <div class="accst-box"><h4>Tỉ lệ theo loại tệp</h4>
+      ${tItems.map((x, i) => accBarRow(x.l, x.n, tPct[i], 'var(--p)')).join('')}</div>
+    <div class="accst-box"><h4>Đóng góp cho thư viện</h4>
+      <div class="accst-share"><span class="big">${shareTxt}</span>
+        <p class="meta">Tài liệu đã đăng của bạn chiếm tỉ lệ này trong toàn bộ thư viện</p>
+        <span class="meta">${accNum(myOk)} / ${accNum(libOk)}</span></div></div>`;
+}
+
 async function renderAccount(){
   const { data: { user } } = await sb.auth.getUser();
   const { data: p0, error } = await sb.from('profiles').select('full_name').eq('id', me.id).maybeSingle();
@@ -7943,8 +8079,8 @@ async function renderAccount(){
           <label>Nhập lại mật khẩu mới<input id="accPass2" type="password" minlength="6" autocomplete="new-password" required></label>
           <div><button class="btn" type="submit">Đổi mật khẩu</button></div>
         </form>
-      </div>${siteFooterHtml()}`;
-    loadPubVisits();
+      </div><div id="accDocStats"></div>${siteFooterHtml()}`;
+    loadPubVisits(); loadAccDocStats();
     $('#fPass').onsubmit = async e => {
       e.preventDefault();
       const a = $('#accPass').value, b = $('#accPass2').value;
@@ -7980,8 +8116,8 @@ async function renderAccount(){
         <label>Nhập lại mật khẩu mới<input id="accPass2" type="password" minlength="6" required></label>
         <div><button class="btn" type="submit">Đổi mật khẩu</button></div>
       </form>
-    </div>${siteFooterHtml()}`;
-  loadPubVisits();
+    </div><div id="accDocStats"></div>${siteFooterHtml()}`;
+  loadPubVisits(); loadAccDocStats();
 
   if (me.self_locked) {
     $('#page').innerHTML = `<h2 style="margin-top:0">Tài khoản của tôi</h2>
@@ -7989,8 +8125,8 @@ async function renderAccount(){
         <p class="meta" style="margin:0">Email: ${esc(user?.email || '')}</p>
         <p class="meta" style="margin:0">Họ và tên: ${esc(p?.full_name || '')}</p>
         <p style="margin:12px 0 0">Tài khoản này do quản trị viên quản lý. Muốn đổi tên, email hoặc mật khẩu, hãy liên hệ quản trị viên.</p>
-      </div>${siteFooterHtml()}`;
-    loadPubVisits();
+      </div><div id="accDocStats"></div>${siteFooterHtml()}`;
+    loadPubVisits(); loadAccDocStats();
     return;
   }
   $('#fName').onsubmit = async e => {
@@ -13162,8 +13298,8 @@ if (!keys.length)
 return `<p class="meta">${nkT('Không có giá trị trước/sau được ghi nhận cho sự kiện này.')}</p>`;
 return `<div style="overflow-x:auto"><table class="tbl"><tr><th>${nkT('Trường')}</th><th>${nkT('Trước')}</th><th>${nkT('Sau')}</th></tr>${keys.map(k => `<tr><td><b>${esc(k)}</b></td><td style="background:#b91c1c1a;word-break:break-word">${audVal(o[k])}</td><td style="background:#15803d1a;word-break:break-word">${audVal(n[k])}</td></tr>`).join('')}</table></div>`;
 }
-// Số phiên bản x.y.z tự tăng trên máy chủ (version_auto_setup.sql); APP_VERSION chỉ là số dự phòng, không cần chạy tools/bump_version.py nữa.
-const APP_VERSION = '1.3.4';
+// Số phiên bản x.y.z tự tăng khi mã thay đổi (máy chủ: version_auto_setup.sql; trình duyệt: versionLocal). APP_VERSION là số khởi đầu, không cần chạy tools/bump_version.py nữa.
+const APP_VERSION = '2.1.3';
 // Mã triển khai: script tools/dat_ban_trien_khai.py ghi thời điểm mới vào đây mỗi lần triển khai (làm nội dung file luôn đổi)
 const DEPLOY_STAMP = 'chua-dat';
 // ---- Số phiên bản TỰ TĂNG khi mã nguồn đổi (máy chủ giữ số phiên bản, mọi người thấy cùng một số) ----
@@ -13180,7 +13316,7 @@ async function versionFromLog(h, err) {
   return { ver, at, hash: h, bumped: false, fallback: true, errMsg: err ? (err.message || '') : '' };
 }
 let _verP = null;
-async function versionSync(force) {
+async function versionSyncCore(force) {
   if (_verP && !force) return _verP;
   _verP = (async () => {
     if (!window.crypto || !crypto.subtle) throw new Error('no-crypto');
@@ -13195,6 +13331,26 @@ async function versionSync(force) {
   })();
   _verP.catch(() => { _verP = null; });
   return _verP;
+}
+// ---- Bộ đếm phiên bản phía trình duyệt: luôn bắt đầu từ APP_VERSION và tự tăng khi mã băm của trang đổi (cùng quy tắc z + 1, z > 10 thì y + 1) ----
+// Dùng khi số trên máy chủ thấp hơn APP_VERSION hoặc máy chủ chưa có hàm site_version_sync; số hiển thị là số lớn hơn trong hai nguồn.
+const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+function verNext(v){ let [x, y, z] = String(v).split('.').map(Number); z = (z || 0) + 1; if (z > 10) { z = 0; y = (y || 0) + 1; } return x + '.' + y + '.' + z; }
+function versionLocal(h){
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem('appVerLocal') || '{}') || {}; } catch (_) { st = {}; }
+  let bumped = false;
+  if (!/^\d+\.\d+\.\d+$/.test(st.ver || '') || verCmp(st.ver, APP_VERSION) < 0) st = { ver: APP_VERSION, hash: h, at: new Date().toISOString() };
+  else if (st.hash !== h) { st = { ver: verNext(st.ver), hash: h, at: new Date().toISOString() }; bumped = true; }
+  try { localStorage.setItem('appVerLocal', JSON.stringify(st)); } catch (_) { }
+  return { ver: st.ver, at: st.at, bumped };
+}
+async function versionSync(force) {
+  const r = await versionSyncCore(force);
+  let loc = null;
+  try { loc = versionLocal(r.hash || await cvHash()); } catch (_) { }
+  if (loc && (!r.ver || verCmp(loc.ver, r.ver) > 0)) return { ...r, ver: loc.ver, at: r.at || loc.at, bumped: !!(r.bumped || loc.bumped) };
+  return r;
 }
 // Quản trị viên vừa vào web là kiểm tra ngay (không cần mở trang Nhật ký), nên đăng file mới xong chỉ cần mở web là số phiên bản nhảy
 (function verAuto() {
