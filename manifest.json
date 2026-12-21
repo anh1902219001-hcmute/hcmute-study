@@ -1,32 +1,34 @@
 {
-  "name": "Thư viện học tập HCM-UTE",
-  "short_name": "HCM-UTE",
-  "description": "Thư viện tài liệu, video, đề thi và bảng điểm dành cho sinh viên HCMUTE",
-  "start_url": "./index.html",
+  "id": "./",
+  "name": "Thư viện học tập các môn THPT và Đại học",
+  "short_name": "Thư viện học tập",
+  "description": "Thư viện học tập các môn THPT và Đại học - Trường Đại học Công nghệ Kỹ thuật TP.HCM",
+  "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#F4F9FD",
-  "theme_color": "#0284C7",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "lang": "vi",
+  "dir": "ltr",
+  "categories": ["education"],
+  "background_color": "#e8f1fb",
+  "theme_color": "#1565c0",
+  "prefer_related_applications": false,
   "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshot-narrow.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Đăng nhập" },
+    { "src": "screenshot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Đăng nhập" }
+  ],
+  "shortcuts": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "name": "Mở thư viện",
+      "short_name": "Thư viện",
+      "url": "./index.html?source=shortcut",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
