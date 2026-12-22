@@ -1,6 +1,9 @@
-// Đổi nội dung web thì đổi VERSION để máy người dùng nhận bản mới
-const VERSION='ulq-bb55db79-logo',FILES=["./", "index.html", "manifest.json", "logo.png", "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ulq-')&&x!==VERSION).map(x=>caches.delete(x)))).then(()=>clients.claim())));
-self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
-self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
+// Gỡ service worker cũ của UTE Legal Quest và xóa bản lưu của nó
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k.startsWith('ulq-')).map(k => caches.delete(k)));
+  await self.registration.unregister();
+  const tabs = await self.clients.matchAll({ type: 'window' });
+  tabs.forEach(t => t.navigate(t.url));
+})()));
