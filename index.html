@@ -1155,6 +1155,10 @@ html[data-hol] #holCorner{display:block;left:0;bottom:0;width:140px;height:160px
 #holMenu label span{flex:1;min-width:0}
 #holGreet{position:fixed;left:50%;top:60px;transform:translate(-50%,-14px);opacity:0;pointer-events:none;z-index:46;box-sizing:border-box;max-width:min(92vw,560px);display:flex;gap:10px;align-items:center;padding:9px 12px 9px 16px;border-radius:999px;background:var(--card);color:var(--tx);border:2px solid var(--p);box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;font-size:14px;line-height:1.35;transition:opacity .35s ease,transform .35s ease}
 #holGreet.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#holGreet{width:max-content;border-radius:18px}
+@media (max-width:700px){#holGreet{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+body:has(#app:not(.hidden)) #holCorner{width:70px;height:80px;opacity:.6}
+@media (max-width:700px){html[data-hol] body #holCorner{width:70px;height:80px;opacity:.6}}
 #holGreet .hg-ic{font-size:20px;flex:none}
 #holGreet button{flex:none;border:0;background:transparent;color:var(--mu);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px}
 @media (prefers-reduced-motion:reduce){#holGreet{transition:none}}
@@ -7434,7 +7438,7 @@ async function renderAdmin(){
         <input type="file" id="csvFile" accept=".xlsx,.xls,.csv" style="max-width:320px">
       </div>
       <p class="meta" style="margin:0">Các cột theo thứ tự: họ tên, email, mật khẩu, vai trò (student = sinh viên đại học, thpt = học sinh THPT, teacher, admin; để trống sẽ là student). Dùng dấu phẩy hoặc chấm phẩy đều được. Sau khi dùng xong hãy xóa file, vì file có mật khẩu.</p>
-      <div id="bulkBox"></div>
+      <div id="bulkPreview"></div>
     </div>
 
     <h3 class="sec">Quản lý thành viên và quyền quản trị</h3>
@@ -7622,7 +7626,7 @@ async function renderTeacherAdmin(){
         <input type="file" id="csvFile" accept=".xlsx,.xls,.csv" style="max-width:320px">
       </div>
       <p class="meta" style="margin:0">Các cột: họ tên, email, mật khẩu, vai trò (student = sinh viên đại học, thpt = học sinh THPT; để trống sẽ là student). Dòng ghi teacher hoặc admin sẽ bị báo không hợp lệ. Sau khi dùng xong hãy xóa file vì file có mật khẩu.</p>
-      <div id="bulkBox"></div>
+      <div id="bulkPreview"></div>
     </div>
 
     <h3 class="sec">Danh sách tài khoản</h3>
@@ -9266,7 +9270,7 @@ function parseUsersCsv(text){
   });
 }
 function renderBulkPreview(){
-  const box = $('#bulkBox');
+  const box = $('#bulkPreview');
   if (!bulkRows.length) { box.innerHTML = '<p class="meta">Không đọc được dòng nào trong file.</p>'; return; }
   box.innerHTML = `
     <p class="meta">Tìm thấy ${bulkRows.length} dòng. Kiểm tra lại trước khi tạo.</p>
