@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Thư viện học tập các môn THPT và Đại học</title>
-<link rel="manifest" href="manifest.json?v=2">
+<link rel="manifest" href="manifest.json?v=3">
 <meta name="theme-color" content="#1565c0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -989,6 +989,21 @@ html[data-pal="sage"][data-theme="dark"]{--p:#34D399;--bg:#07150f;--sb:#0a1c15;-
 html[data-pal="prism"]{--p:#6366F1;--p2:#EC4899}
 html[data-pal="prism"]:not([data-theme="dark"]){--bg:#E0DCFA;--sb:#ECEAFD;--card:#F8F7FF;--sf:#D2CDF7;--ln:#BFB9EE;--hd:#D8D3F8}
 html[data-pal="prism"][data-theme="dark"]{--p:#818CF8;--bg:#0e0b22;--sb:#130f2b;--card:#1a1638;--sf:#272152;--ln:#373068;--hd:#1a1638}
+html[data-pal="spring"]{--p:#E11D72;--p2:#65A30D}
+html[data-pal="spring"]:not([data-theme="dark"]){--bg:#FCE1EA;--sb:#FEEFF4;--card:#FFF9FB;--sf:#F8CCDA;--ln:#EDB4C7;--hd:#F9D6E2}
+html[data-pal="spring"][data-theme="dark"]{--p:#FB7BB0;--bg:#1d0d13;--sb:#25121a;--card:#2d1721;--sf:#42202f;--ln:#572d40;--hd:#2d1721}
+html[data-pal="summer"]{--p:#0891B2;--p2:#0369A1}
+html[data-pal="summer"]:not([data-theme="dark"]){--bg:#D3F0F6;--sb:#E5F7FA;--card:#F6FDFE;--sf:#BCE7F0;--ln:#A3D7E3;--hd:#C7EBF3}
+html[data-pal="summer"][data-theme="dark"]{--p:#22D3EE;--bg:#06151a;--sb:#091d24;--card:#0d252e;--sf:#143844;--ln:#224956;--hd:#0d252e}
+html[data-pal="autumn"]{--p:#B45309;--p2:#9F1239}
+html[data-pal="autumn"]:not([data-theme="dark"]){--bg:#F8E6CC;--sb:#FCF0DF;--card:#FFFBF4;--sf:#F1D7AE;--ln:#E2C290;--hd:#F4DDBA}
+html[data-pal="autumn"][data-theme="dark"]{--p:#FBBF24;--bg:#181007;--sb:#20160a;--card:#291d0e;--sf:#3d2b13;--ln:#54401f;--hd:#291d0e}
+html[data-pal="winter"]{--p:#475569;--p2:#0E7490}
+html[data-pal="winter"]:not([data-theme="dark"]){--bg:#E2E8F0;--sb:#EEF2F7;--card:#FAFCFE;--sf:#D3DCE8;--ln:#BAC6D6;--hd:#D9E1EC}
+html[data-pal="winter"][data-theme="dark"]{--p:#A5C4E8;--bg:#0b0f16;--sb:#10151f;--card:#161d29;--sf:#222c3d;--ln:#323e52;--hd:#161d29}
+html[data-pal="lavender"]{--p:#7C3AED;--p2:#A21CAF}
+html[data-pal="lavender"]:not([data-theme="dark"]){--bg:#EADFFB;--sb:#F2ECFD;--card:#FBF9FF;--sf:#DDCCF8;--ln:#C9B2EF;--hd:#E3D5F9}
+html[data-pal="lavender"][data-theme="dark"]{--p:#B794F6;--bg:#120b1f;--sb:#180f29;--card:#1f1434;--sf:#2e1e4d;--ln:#402c66;--hd:#1f1434}
 html[data-pal] header{background:var(--hd,var(--card))}
 html[data-pal] .banner{background:linear-gradient(120deg,var(--p),var(--p2))}
 html[data-pal] .nav a:active,html[data-pal] .btn.ghost:hover:not(:disabled){background:var(--sf)}
@@ -1033,10 +1048,10 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
 .score-preview{border-color:var(--sc-line);background:var(--sc-soft)}
 </style>
 <style id="palCellCss">
-/* Thanh chọn màu: MỘT ô pha lẫn 5 màu (xanh thanh niên, hồng tím, cam titan, xanh lá dịu, đa sắc).
+/* Thanh chọn màu: MỘT ô pha lẫn 10 màu (xanh thanh niên, hồng tím, cam titan, xanh lá dịu, đa sắc).
    Vẫn giữ 5 nút .pal-dot bên trong để bấm, bàn phím và đọc màn hình hoạt động như cũ; chỉ đổi cách hiển thị. */
-#palPicker{display:inline-flex;gap:0;align-items:center;flex:none;position:relative;margin:0 4px;padding:0;width:104px;height:20px;border-radius:999px;
-  background:linear-gradient(90deg,#0284C7 10%,#DB2777 30%,#EA580C 50%,#059669 70%,#6366F1 90%);
+#palPicker{display:inline-flex;gap:0;align-items:center;flex:none;position:relative;margin:0 4px;padding:0;width:190px;height:20px;border-radius:999px;
+  background:linear-gradient(90deg,#0284C7 2% 8%,#DB2777 12% 18%,#EA580C 22% 28%,#059669 32% 38%,#6366F1 42% 48%,#F472B6 52% 58%,#06B6D4 62% 68%,#D97706 72% 78%,#64748B 82% 88%,#9333EA 92% 98%);
   box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--p),0 1px 6px rgba(0,0,0,.25);
   transition:box-shadow .25s ease}
 #palPicker .pal-dot{flex:1 1 0;min-width:0;width:auto;height:100%;background:transparent!important;border:0;border-radius:0;box-shadow:none;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1048,7 +1063,7 @@ html[data-pal] .tbl tr:hover td{background:var(--sf)}
 #palPicker .pal-dot:hover::after{transform:scale(.55)}
 #palPicker .pal-dot.on:hover::after{transform:scale(1)}
 #palPicker .pal-dot:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-@media(max-width:700px){#palPicker{width:78px;height:16px;margin:0 3px}#palPicker .pal-dot::after{width:8px;height:8px;margin:-4px 0 0 -4px}}
+@media(max-width:700px){#palPicker{width:130px;height:16px;margin:0 3px}#palPicker .pal-dot::after{width:8px;height:8px;margin:-4px 0 0 -4px}}
 @media (prefers-reduced-motion:reduce){#palPicker,#palPicker .pal-dot::after{transition:none}}
 </style>
 <script id="palSyncJs">
@@ -1921,7 +1936,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&box&&!ctrl)
       <button class="btn ghost" id="focusBtn" type="button" data-no-i18n title="Chế độ tập trung">🎯</button>
       <span id="hdrLang" data-no-i18n></span>
       <span id="notifWrap" class="notif-wrap"><button class="btn ghost" id="notifBtn" type="button" title="Thông báo" aria-label="Thông báo" aria-haspopup="true" aria-expanded="false">🔔<span id="notifBadge" class="notif-badge" style="display:none">0</span></button><div id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Thông báo" data-no-i18n></div></span>
-      <span class="pal-picker" id="palPicker"><button class="pal-dot" type="button" data-pal="youth" title="Xanh thanh niên" aria-label="Xanh thanh niên" style="background:linear-gradient(135deg,#0EA5E9 0%,#2563EB 50%,#14B8A6 100%)"></button><button class="pal-dot" type="button" data-pal="berry" title="Hồng tím" aria-label="Hồng tím" style="background:linear-gradient(135deg,#DB2777 0%,#9333EA 50%,#EA580C 100%)"></button><button class="pal-dot" type="button" data-pal="titanium" title="Cam titan" aria-label="Cam titan" style="background:linear-gradient(135deg,#EA580C 0%,#DC2626 50%,#1E293B 100%)"></button><button class="pal-dot" type="button" data-pal="sage" title="Xanh lá dịu" aria-label="Xanh lá dịu" style="background:linear-gradient(135deg,#059669 0%,#0D9488 50%,#0891B2 100%)"></button><button class="pal-dot" type="button" data-pal="prism" title="Đa sắc" aria-label="Đa sắc" style="background:linear-gradient(135deg,#6366F1 0%,#EC4899 50%,#0EA5E9 100%)"></button></span>
+      <span class="pal-picker" id="palPicker"><button class="pal-dot" type="button" data-pal="youth" title="Xanh thanh niên" aria-label="Xanh thanh niên" style="background:linear-gradient(135deg,#0EA5E9 0%,#2563EB 50%,#14B8A6 100%)"></button><button class="pal-dot" type="button" data-pal="berry" title="Hồng tím" aria-label="Hồng tím" style="background:linear-gradient(135deg,#DB2777 0%,#9333EA 50%,#EA580C 100%)"></button><button class="pal-dot" type="button" data-pal="titanium" title="Cam titan" aria-label="Cam titan" style="background:linear-gradient(135deg,#EA580C 0%,#DC2626 50%,#1E293B 100%)"></button><button class="pal-dot" type="button" data-pal="sage" title="Xanh lá dịu" aria-label="Xanh lá dịu" style="background:linear-gradient(135deg,#059669 0%,#0D9488 50%,#0891B2 100%)"></button><button class="pal-dot" type="button" data-pal="prism" title="Đa sắc" aria-label="Đa sắc" style="background:linear-gradient(135deg,#6366F1 0%,#EC4899 50%,#0EA5E9 100%)"></button><button class="pal-dot" type="button" data-pal="spring" title="Mùa xuân hoa đào" aria-label="Mùa xuân hoa đào" style="background:#E11D72"></button><button class="pal-dot" type="button" data-pal="summer" title="Mùa hè biển xanh" aria-label="Mùa hè biển xanh" style="background:#0891B2"></button><button class="pal-dot" type="button" data-pal="autumn" title="Mùa thu lá vàng" aria-label="Mùa thu lá vàng" style="background:#B45309"></button><button class="pal-dot" type="button" data-pal="winter" title="Mùa đông tuyết" aria-label="Mùa đông tuyết" style="background:#475569"></button><button class="pal-dot" type="button" data-pal="lavender" title="Oải hương" aria-label="Oải hương" style="background:#7C3AED"></button></span>
       <button class="btn ghost" id="themeBtn" type="button" title="Đổi giao diện">🌓</button>
       <span class="meta" id="who"></span>
       <button class="btn ghost" id="logoutBtn" type="button">Đăng xuất</button>
@@ -3931,7 +3946,7 @@ $('#themeBtn').onclick = () => {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('theme', t);
 };
-const PAL_NAMES = ['youth','berry','titanium','sage','prism'];
+const PAL_NAMES = ['youth','berry','titanium','sage','prism','spring','summer','autumn','winter','lavender'];
 function setPal(n){ if(!PAL_NAMES.includes(n)) n='youth'; document.documentElement.dataset.pal=n; try{localStorage.setItem('pal',n);}catch(_){} document.querySelectorAll('.pal-dot').forEach(b=>b.classList.toggle('on', b.dataset.pal===n)); }
 document.querySelectorAll('.pal-dot').forEach(b=>b.onclick=()=>setPal(b.dataset.pal));
 setPal(document.documentElement.dataset.pal||'youth');
@@ -16840,6 +16855,19 @@ html[data-pal] .btn:not(.ghost):not(.dn):not(:disabled){background-image:var(--p
 html[data-pal] .btn:not(.ghost):not(.dn):hover:not(:disabled){background-image:var(--pg);filter:brightness(1.08)}
 html[data-pal] header{border-bottom:3px solid transparent;border-image:var(--pg) 1}
 .pal-dot{background-origin:border-box}
+html[data-pal="spring"]{--p3:#4D7C0F;--pg:linear-gradient(120deg,#E11D72,#DB2777,#4D7C0F)}
+html[data-pal="summer"]{--p3:#0F766E;--pg:linear-gradient(120deg,#0E7490,#0369A1,#0F766E)}
+html[data-pal="autumn"]{--p3:#9F1239;--pg:linear-gradient(120deg,#B45309,#C2410C,#9F1239)}
+html[data-pal="winter"]{--p3:#0E7490;--pg:linear-gradient(120deg,#475569,#1D4ED8,#0E7490)}
+html[data-pal="lavender"]{--p3:#A21CAF;--pg:linear-gradient(120deg,#7C3AED,#9333EA,#A21CAF)}
+/* Nút 3D pha màu theo bảng màu đang chọn */
+html[data-pal] .btn:not(.ghost):not(.dn):not(:disabled),html[data-pal] .btn.dn:not(:disabled),html[data-pal] .btn.ghost:not(:disabled){
+  --edge:color-mix(in srgb,var(--p) 55%,#000);text-shadow:0 1px 1px rgba(0,0,0,.35);border:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 4px 0 var(--edge),0 7px 12px rgba(0,0,0,.25);margin-bottom:4px}
+html[data-pal] .btn:not(.ghost):not(.dn):not(:disabled){background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%,rgba(0,0,0,.14)),var(--pg)}
+html[data-pal] .btn.dn:not(:disabled){--edge:#7f1d1d;background-image:linear-gradient(180deg,#f87171,#dc2626 55%,#b91c1c)}
+html[data-pal] .btn.ghost:not(:disabled){--edge:color-mix(in srgb,var(--p) 45%,var(--ln));text-shadow:none;background-image:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--p) 18%,var(--card)))}
+html[data-pal] .btn:not(:disabled):active{transform:translateY(4px);box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 0 0 var(--edge)}
 </style>
 <!-- ===== CHẾ ĐỘ TẬP TRUNG (thêm mới) ===== -->
 <style id="focusModeCss">
@@ -17179,7 +17207,10 @@ document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ini
 #mnStack{position:fixed;left:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:100000;display:grid;gap:8px;width:min(320px,calc(100vw - 24px))}
 .mn-card{background:var(--card);color:var(--tx);border:1px solid var(--ln);border-left:4px solid var(--p);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .mn-card p{margin:4px 0 8px;font-size:14px}
-.mn-row{display:flex;align-items:center;gap:8px;margin:6px 0}.mn-row span{flex:1}
+#mnSet .mn-row{display:grid;grid-template-columns:20px minmax(0,1fr) 132px;align-items:center;gap:10px;margin:8px 0}
+#mnSet .mn-row input[type=checkbox]{width:20px;height:20px;min-width:0;margin:0;padding:0}
+#mnSet .mn-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mnSet .mn-row input[type=time]{width:100%;min-width:0;padding:6px 8px}
 body.focus-on #mnStack{display:none}
 </style>
 </body>
